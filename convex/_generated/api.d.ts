@@ -9,6 +9,7 @@
  */
 
 import type * as ai from "../ai.js";
+import type * as aiCache from "../aiCache.js";
 import type * as documents from "../documents.js";
 import type * as laminar_access from "../laminar/access.js";
 import type * as laminar_cascade from "../laminar/cascade.js";
@@ -25,9 +26,15 @@ import type * as laminar_runner from "../laminar/runner.js";
 import type * as laminar_temporal from "../laminar/temporal.js";
 import type * as laminar_temporalRunner from "../laminar/temporalRunner.js";
 import type * as laminar_tfidf from "../laminar/tfidf.js";
+import type * as lib_cacheKey from "../lib/cacheKey.js";
+import type * as lib_log from "../lib/log.js";
+import type * as lib_rateLimitCore from "../lib/rateLimitCore.js";
+import type * as lib_retry from "../lib/retry.js";
 import type * as lib_tierGuard from "../lib/tierGuard.js";
 import type * as migrations from "../migrations.js";
 import type * as queries from "../queries.js";
+import type * as rateLimit from "../rateLimit.js";
+import type * as retryQueue from "../retryQueue.js";
 import type * as subscriptions from "../subscriptions.js";
 import type * as users from "../users.js";
 
@@ -39,6 +46,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   ai: typeof ai;
+  aiCache: typeof aiCache;
   documents: typeof documents;
   "laminar/access": typeof laminar_access;
   "laminar/cascade": typeof laminar_cascade;
@@ -55,9 +63,15 @@ declare const fullApi: ApiFromModules<{
   "laminar/temporal": typeof laminar_temporal;
   "laminar/temporalRunner": typeof laminar_temporalRunner;
   "laminar/tfidf": typeof laminar_tfidf;
+  "lib/cacheKey": typeof lib_cacheKey;
+  "lib/log": typeof lib_log;
+  "lib/rateLimitCore": typeof lib_rateLimitCore;
+  "lib/retry": typeof lib_retry;
   "lib/tierGuard": typeof lib_tierGuard;
   migrations: typeof migrations;
   queries: typeof queries;
+  rateLimit: typeof rateLimit;
+  retryQueue: typeof retryQueue;
   subscriptions: typeof subscriptions;
   users: typeof users;
 }>;

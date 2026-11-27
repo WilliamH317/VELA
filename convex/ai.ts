@@ -10,11 +10,12 @@
 // Usage stats are handled by the getUsageStats *query* in queries.ts
 // (real-time, no action overhead). Don't duplicate that here.
 
-import { action } from "./_generated/server";
+import { action, ActionCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { api, internal } from "./_generated/api";
 import { Doc, Id } from "./_generated/dataModel";
 import Anthropic from "@anthropic-ai/sdk";
+import { computeCacheKey } from "./lib/cacheKey";
 
 // ============================================================================
 // CONFIGURATION
@@ -29,6 +30,49 @@ const DEFAULT_MAX_TOKENS = 2048;
 const MAX_DOCUMENTS = 20;
 const MAX_CHARS_PER_DOC = 8000;
 const MAX_QUERY_LENGTH = 1000;
+
+// Request-level rate limits for LIGHTHOUSE (Phase 4).
+// Distinct from monthly quota — these catch runaway loops and abuse.
+const LIGHTHOUSE_BUCKETS = [
+  { action: "lighthouse.minute", limit: 10, windowMs: 60_000 },
+  { action: "lighthouse.hour", limit: 60, windowMs: 3_600_000 },
+];
+
+async function enforceLighthouseRateLimit(
+  ctx: ActionCtx,
+  userId: string,
+): Promise<void> {
+  const result = await ctx.runMutation(internal.rateLimit.check, {
+    userId,
+    buckets: LIGHTHOUSE_BUCKETS,
+  });
+  if (!result.allowed) {
+    const retrySec = Math.ceil(result.retryAfterMs / 1000);
+    throw new Error(
+      `🌊 Too many queries — the LIGHTHOUSE is resting. Try again in ${retrySec}s.`,
+    );
+  }
+}
+
+async function fireAccessEvents(
+  ctx: ActionCtx,
+  documents: Doc<"documents">[],
+  userId: string,
+): Promise<void> {
+  const sessionId = `lighthouse-${Date.now()}`;
+  for (const doc of documents) {
+    await ctx.scheduler.runAfter(
+      0,
+      internal.laminar.access.logAccessInternal,
+      {
+        documentId: doc._id,
+        userId,
+        sessionId,
+        action: "ai_query" as const,
+      },
+    );
+  }
+}
 
 // ============================================================================
 // TYPE DEFINITIONS
@@ -46,6 +90,7 @@ interface LighthouseResponse {
     responseTimeMs: number;
     model: string;
     documentsSearched: number;
+    cached: boolean;
   };
 }
 
@@ -246,7 +291,10 @@ export const askQuestion = action({
     validateQuery(args.query);
     validateDocumentIds(args.documentIds);
 
-    // --- Rate limit check (BEFORE Claude API call) ---
+    // --- Request-level rate limit (Phase 4) ---
+    await enforceLighthouseRateLimit(ctx, identity.subject);
+
+    // --- Monthly quota check (Day 25 — billing tier) ---
     const user = await ctx.runQuery(internal.users.getUserByClerk, {
       clerkId: identity.subject,
     });
@@ -274,7 +322,7 @@ export const askQuestion = action({
         },
       );
     }
-    // --- End rate limit check ---
+    // --- End quota check ---
 
     const trimmedQuery = args.query.trim();
 
@@ -305,6 +353,49 @@ export const askQuestion = action({
 
     console.log(`[LIGHTHOUSE] ✓ Retrieved ${documents.length} documents`);
 
+    // --- Response cache lookup (Phase 5) ---
+    const resolvedModel = process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
+    const resolvedMaxTokens =
+      args.maxTokens ||
+      parseInt(
+        process.env.ANTHROPIC_MAX_TOKENS || String(DEFAULT_MAX_TOKENS),
+      );
+
+    const cacheKey = computeCacheKey({
+      query: trimmedQuery,
+      documents: documents.map((d) => ({
+        id: d._id as unknown as string,
+        contentHash: d.contentHash,
+      })),
+      model: resolvedModel,
+      maxTokens: resolvedMaxTokens,
+    });
+
+    const cached = await ctx.runQuery(internal.aiCache.lookup, {
+      userId: identity.subject,
+      cacheKey,
+    });
+
+    if (cached) {
+      console.log(`[LIGHTHOUSE] ✓ Cache HIT — skipping Claude call`);
+      await ctx.scheduler.runAfter(0, internal.aiCache.recordHit, {
+        id: cached.id,
+      });
+      await fireAccessEvents(ctx, documents, identity.subject);
+      return {
+        answer: cached.answer,
+        sources: cached.sources,
+        metadata: {
+          tokensUsed: 0,
+          responseTimeMs: Date.now() - startTime,
+          model: cached.model,
+          documentsSearched: documents.length,
+          cached: true,
+        },
+      };
+    }
+    // --- End cache lookup ---
+
     // Build Context for Claude
     const systemPrompt = buildSystemPrompt();
     const documentContext = buildDocumentContext(documents);
@@ -316,12 +407,8 @@ export const askQuestion = action({
 
     try {
       response = await anthropic.messages.create({
-        model: process.env.ANTHROPIC_MODEL || DEFAULT_MODEL,
-        max_tokens:
-          args.maxTokens ||
-          parseInt(
-            process.env.ANTHROPIC_MAX_TOKENS || String(DEFAULT_MAX_TOKENS)
-          ),
+        model: resolvedModel,
+        max_tokens: resolvedMaxTokens,
         system: systemPrompt,
         messages: [{ role: "user", content: userPrompt }],
       });
@@ -341,6 +428,24 @@ export const askQuestion = action({
       `[LIGHTHOUSE] ✓ Used ${tokensUsed} tokens (${response.usage.input_tokens} in / ${response.usage.output_tokens} out)`
     );
 
+    const sources = documents.map((doc) => ({
+      id: doc._id,
+      title: doc.title,
+      type: doc.type,
+    }));
+
+    // Store in cache (fire-and-forget — cache failures must not break response)
+    await ctx.scheduler.runAfter(0, internal.aiCache.store, {
+      cacheKey,
+      userId: identity.subject,
+      query: trimmedQuery,
+      documentIds: args.documentIds,
+      answer: answerText,
+      sources,
+      tokensUsed,
+      model: response.model,
+    });
+
     // Log Query for Analytics (non-blocking — failure won't break the response)
     try {
       await ctx.runMutation(internal.queries.log, {
@@ -357,30 +462,18 @@ export const askQuestion = action({
       console.error("[LIGHTHOUSE] ⚠ Failed to log query:", logError);
     }
 
-    // Silent accessEvent emission for LAMINAR behavioral signals
-    // Fire-and-forget via scheduler — zero latency impact on AI response
-    for (const doc of documents) {
-      await ctx.scheduler.runAfter(0, internal.laminar.access.logAccessInternal, {
-        documentId: doc._id,
-        userId: identity.subject,
-        sessionId: `lighthouse-${Date.now()}`,
-        action: "ai_query" as const,
-      });
-    }
+    await fireAccessEvents(ctx, documents, identity.subject);
 
     // Return Structured Response
     return {
       answer: answerText,
-      sources: documents.map((doc) => ({
-        id: doc._id,
-        title: doc.title,
-        type: doc.type,
-      })),
+      sources,
       metadata: {
         tokensUsed,
         responseTimeMs,
         model: response.model,
         documentsSearched: documents.length,
+        cached: false,
       },
     };
   },
@@ -410,7 +503,10 @@ export const generateAnswer = action({
     // Input Validation
     validateQuery(args.query);
 
-    // --- Rate limit check (BEFORE Claude API call) ---
+    // --- Request-level rate limit (Phase 4) ---
+    await enforceLighthouseRateLimit(ctx, identity.subject);
+
+    // --- Monthly quota check (Day 25 — billing tier) ---
     const user = await ctx.runQuery(internal.users.getUserByClerk, {
       clerkId: identity.subject,
     });
@@ -438,7 +534,7 @@ export const generateAnswer = action({
         },
       );
     }
-    // --- End rate limit check ---
+    // --- End quota check ---
 
     const trimmedQuery = args.query.trim();
     const maxSources = Math.min(args.maxSources || 5, MAX_DOCUMENTS);
@@ -476,6 +572,7 @@ Once you upload relevant documents, I'll be able to search them and provide deta
           responseTimeMs: Date.now() - startTime,
           model: DEFAULT_MODEL,
           documentsSearched: 0,
+          cached: false,
         },
       };
     }
@@ -483,6 +580,49 @@ Once you upload relevant documents, I'll be able to search them and provide deta
     console.log(
       `[LIGHTHOUSE] ✓ Found ${limitedResults.length} relevant documents`
     );
+
+    // --- Response cache lookup (Phase 5) ---
+    const resolvedModel = process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
+    const resolvedMaxTokens =
+      args.maxTokens ||
+      parseInt(
+        process.env.ANTHROPIC_MAX_TOKENS || String(DEFAULT_MAX_TOKENS),
+      );
+
+    const cacheKey = computeCacheKey({
+      query: trimmedQuery,
+      documents: limitedResults.map((d) => ({
+        id: d._id as unknown as string,
+        contentHash: d.contentHash,
+      })),
+      model: resolvedModel,
+      maxTokens: resolvedMaxTokens,
+    });
+
+    const cached = await ctx.runQuery(internal.aiCache.lookup, {
+      userId: identity.subject,
+      cacheKey,
+    });
+
+    if (cached) {
+      console.log(`[LIGHTHOUSE] ✓ Cache HIT — skipping Claude call`);
+      await ctx.scheduler.runAfter(0, internal.aiCache.recordHit, {
+        id: cached.id,
+      });
+      await fireAccessEvents(ctx, limitedResults, identity.subject);
+      return {
+        answer: cached.answer,
+        sources: cached.sources,
+        metadata: {
+          tokensUsed: 0,
+          responseTimeMs: Date.now() - startTime,
+          model: cached.model,
+          documentsSearched: limitedResults.length,
+          cached: true,
+        },
+      };
+    }
+    // --- End cache lookup ---
 
     // Build Context for Claude
     const systemPrompt = buildSystemPrompt();
@@ -495,12 +635,8 @@ Once you upload relevant documents, I'll be able to search them and provide deta
 
     try {
       response = await anthropic.messages.create({
-        model: process.env.ANTHROPIC_MODEL || DEFAULT_MODEL,
-        max_tokens:
-          args.maxTokens ||
-          parseInt(
-            process.env.ANTHROPIC_MAX_TOKENS || String(DEFAULT_MAX_TOKENS)
-          ),
+        model: resolvedModel,
+        max_tokens: resolvedMaxTokens,
         system: systemPrompt,
         messages: [{ role: "user", content: userPrompt }],
       });
@@ -520,6 +656,24 @@ Once you upload relevant documents, I'll be able to search them and provide deta
       `[LIGHTHOUSE] ✓ Used ${tokensUsed} tokens (${response.usage.input_tokens} in / ${response.usage.output_tokens} out)`
     );
 
+    const sources = limitedResults.map((doc) => ({
+      id: doc._id,
+      title: doc.title,
+      type: doc.type,
+    }));
+
+    // Store in cache (fire-and-forget)
+    await ctx.scheduler.runAfter(0, internal.aiCache.store, {
+      cacheKey,
+      userId: identity.subject,
+      query: trimmedQuery,
+      documentIds: limitedResults.map((d) => d._id),
+      answer: answerText,
+      sources,
+      tokensUsed,
+      model: response.model,
+    });
+
     // Log Query for Analytics (non-blocking — failure won't break the response)
     try {
       await ctx.runMutation(internal.queries.log, {
@@ -536,30 +690,18 @@ Once you upload relevant documents, I'll be able to search them and provide deta
       console.error("[LIGHTHOUSE] ⚠ Failed to log query:", logError);
     }
 
-    // Silent accessEvent emission for LAMINAR behavioral signals
-    // Fire-and-forget via scheduler — zero latency impact on AI response
-    for (const doc of limitedResults) {
-      await ctx.scheduler.runAfter(0, internal.laminar.access.logAccessInternal, {
-        documentId: doc._id,
-        userId: identity.subject,
-        sessionId: `lighthouse-${Date.now()}`,
-        action: "ai_query" as const,
-      });
-    }
+    await fireAccessEvents(ctx, limitedResults, identity.subject);
 
     // Return Structured Response
     return {
       answer: answerText,
-      sources: limitedResults.map((doc) => ({
-        id: doc._id,
-        title: doc.title,
-        type: doc.type,
-      })),
+      sources,
       metadata: {
         tokensUsed,
         responseTimeMs,
         model: response.model,
         documentsSearched: limitedResults.length,
+        cached: false,
       },
     };
   },

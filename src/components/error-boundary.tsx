@@ -1,4 +1,5 @@
 import React from "react";
+import * as Sentry from "@sentry/nextjs";
 import {
   Card,
   CardContent,
@@ -38,6 +39,9 @@ class ErrorBoundary extends React.Component<
 
   componentDidCatch(error: Error, info: React.ErrorInfo): void {
     console.error("[VELA ErrorBoundary]", error, info.componentStack);
+    Sentry.captureException(error, {
+      contexts: { react: { componentStack: info.componentStack } },
+    });
   }
 
   render(): React.ReactNode {

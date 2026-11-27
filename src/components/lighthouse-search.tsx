@@ -367,7 +367,7 @@ export function LighthouseSearch() {
                     variant="outline"
                     size="sm"
                     className="mt-3 border-[#00BCD4]/30 text-[#00BCD4]"
-                    onClick={() => window.location.href = "/dashboard/upload"}
+                    onClick={() => window.location.href = "/upload"}
                   >
                     Go to PORT (Upload)
                   </Button>
@@ -554,7 +554,7 @@ export function LighthouseSearch() {
                     key={source.id}
                     className="p-4 border-[#1B3D5C]/20 hover:border-[#00BCD4] hover:shadow-md transition-all cursor-pointer group"
                     onClick={() => {
-                      window.location.href = `/dashboard/documents/${source.id}`;
+                      window.location.href = `/documents/${source.id}`;
                     }}
                   >
                     <div className="flex items-start justify-between mb-2">
