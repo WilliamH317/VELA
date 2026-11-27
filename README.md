@@ -1,529 +1,301 @@
-# VELA — Navigate Your Knowledge
+# VELA
 
-**AI-Powered Knowledge Management Platform**
-*Transform scattered information into instant answers using chaos theory and AI*
+**Knowledge Intelligence Platform** — upload documents, ask questions, and let a pure-TypeScript analytical pipeline find the patterns you'd miss by eye.
 
-[![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js)](https://nextjs.org/)
-[![Convex](https://img.shields.io/badge/Convex-Real--time-orange?style=flat-square)](https://convex.dev/)
-[![Claude](https://img.shields.io/badge/Claude-Sonnet%204-blue?style=flat-square)](https://anthropic.com/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-Strict-blue?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
-[![Stripe](https://img.shields.io/badge/Stripe-Billing-635BFF?style=flat-square&logo=stripe)](https://stripe.com/)
-[![Status](https://img.shields.io/badge/Sprint-Day%2026%2F30-success?style=flat-square)](https://github.com/WilliamH317/VELA)
+VELA sits at the intersection of retrieval-augmented generation and unsupervised knowledge organization. Under the hood, a five-stage pipeline called **LAMINAR** clusters documents, detects temporal access patterns, builds a co-occurrence knowledge graph, predicts cascading relationships, and surfaces multi-scale fractal structure — all in pure TypeScript, with zero external ML dependencies, running on Convex's edge runtime.
 
 ---
 
-## What is VELA?
+## The interesting part: LAMINAR
 
-VELA is an AI-powered knowledge management platform that helps knowledge workers find answers in **seconds instead of hours**. Upload your documents, ask natural language questions, and get cited answers — while a chaos theory algorithm quietly organizes everything behind the scenes.
+Most RAG products stop at "embed and retrieve." LAMINAR is what happens when you ask: *what else is in the corpus?*
 
-No folders. No tags. No manual categorization. Documents organize themselves.
+| Stage | What it does | Core math |
+|---|---|---|
+| 1. **ARCHIPELAGOS** | Clusters documents into coherent groups | TF-IDF vectorization + K-Means++ with BIC-driven optimal-K selection |
+| 2. **CURRENTS** | Detects periodicity in document access | FFT over access trajectories + Hurst exponent for long-memory detection |
+| 3. **CHANNELS** | Builds a knowledge graph across documents | Four-signal edge fusion (semantic, temporal, co-occurrence, reference) |
+| 4. **CASCADE** | Predicts downstream impact of a query | Bidirectional BFS across the CHANNELS graph |
+| 5. **DEPTHS** | Surfaces multi-scale structure | Fractal pattern recognition across the cluster hierarchy |
 
-**Stop searching. Start navigating.** ⚓
+Every stage is implemented as pure TypeScript in `convex/laminar/` — no Python sidecar, no scikit-learn, no embedding API calls past the initial document ingest. The design choice is deliberate: the entire pipeline runs inside a single Convex function, so there is no cross-service RPC latency and no deployment surface to manage.
 
----
-
-## Features
-
-### ARCHIPELAGOS — Self-Organizing Knowledge Clusters
-
-Documents organize themselves into topic clusters powered by **LAMINAR**, VELA's chaos theory algorithm. Upload 3+ documents and VELA discovers groups automatically — no folders needed. Each document gets a probability distribution across all clusters (72% to cluster A, 18% to cluster B), not a binary assignment. Documents near cluster boundaries are flagged as bridges connecting knowledge islands. Each cluster surfaces a **stability confidence score** derived from silhouette analysis — visible in the UI as labels like "Stable", "Still forming", or "Unstable — reorganizing".
-
-Built entirely in pure TypeScript — TF-IDF vectorization with BIC-based optimal K selection, K-Means++ clustering, softmax confidence scoring, incremental recompute with drift detection. Zero external ML dependencies. Latest production run: 19 documents clustered in 240ms.
-
-### CURRENTS — Temporal Pattern Detection
-
-VELA silently tracks how you interact with documents — which ones you view, search for, and ask AI about — then models access trajectories using exponential decay regression. Documents are classified as rising, stable, declining, or periodic based on access patterns. **FFT-based periodicity detection** identifies weekly, biweekly, and monthly access cycles. **Predictive access probability curves** estimate likelihood of access at 1-day, 7-day, and 30-day horizons. Co-occurrence tracking links documents accessed within the same session, with cross-user behavioral signals strengthening the knowledge graph over time. **Hurst exponent analysis** (R/S method) classifies each document as an attractor state (H > 0.6), cycling (H < 0.4), or random (H ≈ 0.5).
-
-### CHARTS — Knowledge Graph
-
-A weighted knowledge graph connecting documents through **5 signal types**: content similarity (TF-IDF cosine, weight 0.20), semantic similarity (Claude API embeddings, weight 0.25), temporal proximity (weight 0.20), behavioral co-occurrence (weight 0.25), and structural links (weight 0.10). Dynamic weight renormalization ensures edge weights are coherent when semantic similarity is unavailable for a pair. Bridge documents spanning multiple clusters are detected via dual-condition verification. High-connectivity documents are classified as Knowledge Centers (attractor score ≥ 0.70) or Rising Attractors (≥ 0.50). Verified: 24 edges, 5/5 signals active.
-
-### CASCADE — Butterfly Effect Prediction
-
-When a document changes, VELA predicts which other documents may be affected. **Bidirectional BFS** traversal of the knowledge graph with adaptive exponential decay — structural links decay at 0.88, temporal co-occurrence at 0.82, behavioral signals at 0.75. Forward cascade answers "what breaks if I change this?" Reverse cascade answers "what does this document depend on?" **Bootstrap confidence intervals** (N=50, ±12% edge weight variance) quantify prediction uncertainty — each impact shows a score range rather than a point estimate. Minimum impact threshold 0.30, maximum depth 3. Fully interactive at `/cascade` — select any document, run prediction, view forward and reverse impact trees with CI ranges.
-
-### Fractal Wisdom — Multi-Scale Pattern Recognition
-
-Cross-document pattern recognition at micro, meso, and macro scales. Extracts transferable insights across documents — identifying recurring approaches, common structures, and cross-project patterns. **Cross-vertical pattern transfer scoring** computes cosine similarity between pattern embeddings from different document corpora, establishing a baseline that activates when a second vertical is added. Renders as SOUNDINGS wisdom cards on the `/wisdom` page.
-
-### LIGHTHOUSE — AI-Powered Q&A
-
-Ask natural language questions and get intelligent answers from your knowledge base. Two modes: **Smart Search** (AI automatically finds relevant documents) and **Manual Selection** (you choose specific documents). Every answer includes source citations. Powered by `claude-sonnet-4-20250514` with streaming responses. Access event logging is fire-and-forget — never blocks the streaming response.
-
-### COMPASS — Full-Text Search
-
-Lightning-fast search across all documents using Convex's search indexes. Real-time results via WebSocket as documents are added or modified.
-
-### PORT — Document Upload
-
-Drag-and-drop file upload supporting PDF, TXT, and Markdown. Automatic full-text indexing, server-side PDF text extraction, duplicate detection via SHA-256 content hashing, and real-time synchronization. On upload, LAMINAR automatically re-clusters via reactive pipeline — no manual trigger needed. **Incremental clustering** detects whether centroid drift exceeds 0.05 before deciding between a fast membership assignment or full K-Means recompute. Document limits enforced at the Convex mutation layer by subscription tier.
-
-### Stripe Billing — Three-Tier Subscriptions
-
-Recurring subscription billing via Stripe Checkout. Tier enforcement is applied at the Convex query layer via `tierGuard.ts` — not just the UI. Free users see real computed LAMINAR cluster names behind a cosmetic blur. Upgrades unlock immediately via webhook — no page reload required. Subscription cancellations downgrade in real time via `customer.subscription.deleted`.
-
-### Authentication and Real-Time Sync
-
-Multi-provider sign-in (Google, GitHub, Email) via Clerk with JWT integration into Convex for per-user data isolation. Protected routes enforced by middleware. Every query, mutation, and subscription is real-time via WebSocket — never polling.
+A bounded-context rule (**SC2**) is enforced in CI: pure-TS LAMINAR files may not import from `convex/_generated`. Data flows in only through a single bridge function (`internal.documents.getForLaminar`). This keeps the math testable in isolation — the pure-TS LAMINAR stages carry **127 unit tests against the math** — and the runtime wiring swappable.
 
 ---
 
-## LAMINAR Algorithm
+## Architecture
 
-**LAMINAR** (Latent Association Mapping via Intelligent Natural-language Analysis and Retrieval) applies chaos theory principles to knowledge management. Documents self-organize without folders, tags, or manual categorization.
+```mermaid
+flowchart LR
+    User[User] -->|HTTPS| Next[Next.js 16 App Router<br/>React 19, TS strict]
+    Next -->|JWT| Clerk[Clerk Auth]
+    Next -->|WebSocket| Convex[Convex Backend]
+    Next -->|Checkout| Stripe[Stripe Billing]
 
-### Pipeline
+    subgraph Convex
+        direction TB
+        API[Public mutations/queries] --> Cache[AI Response Cache<br/>djb2 content hash, 24h TTL]
+        Cache --> Rate[Sliding-Window Rate Limiter<br/>10/min + 60/hr]
+        Rate --> Claude[Claude API<br/>claude-sonnet-4, streaming]
+        API --> LAMINAR[LAMINAR Pipeline<br/>5 stages, pure TS]
+        LAMINAR --> DL[Retry + DLQ<br/>exp. backoff, 3 attempts]
+    end
 
-```
-Documents
-    |
-    v
-Stage 1: ARCHIPELAGOS  — TF-IDF vectorization + BIC K selection + K-Means++ + softmax confidence + stability scoring
-    |
-    v
-Stage 2: CURRENTS      — FFT periodicity detection + exponential decay probability curves + Hurst exponent + cross-user co-occurrence
-    |
-    v
-Stage 3: CHARTS        — 5-signal edge fusion (TF-IDF + embedding + temporal + behavioral + structural) + bridge detection + attractor classification
-    |
-    v
-Stage 4: CASCADE       — Bidirectional BFS with adaptive decay + bootstrap confidence intervals
-    |
-    v
-Stage 5: Fractal Wisdom — Hurst attractor identification + cross-vertical pattern transfer scoring + SOUNDINGS wisdom cards
+    Convex -->|Structured logs| Sentry[Sentry<br/>env-gated]
+    Stripe -->|Webhooks| Convex
+    Next -.->|Deploy| Vercel[Vercel]
 ```
 
-Document uploads auto-trigger the pipeline via `ctx.scheduler.runAfter(0, ...)` — reactive, non-blocking. Scheduled actions receive `userId` as an explicit argument; auth context is never assumed in the scheduler chain.
+**Subsystems** (by nautical codename):
 
-### Stage Status
-
-| Stage | Name | Description | Verified Metrics |
-|---|---|---|---|
-| 1 | ARCHIPELAGOS | TF-IDF + BIC K selection + K-Means++ + stability confidence | 19 docs, 240ms, BIC K=2 |
-| 2 | CURRENTS | FFT periodicity + probability curves + Hurst exponent + cross-user co-occurrence | temporalPatterns + cooccurrences deployed |
-| 3 | CHARTS | 5-signal edge fusion, bridges, attractors | 24 edges, 5/5 signals, semantic via Claude API |
-| 4 | CASCADE | Bidirectional BFS + adaptive decay + bootstrap CI | cascadeRuns + cascadeImpacts verified, /cascade page live |
-| 5 | Fractal Wisdom | Hurst attractor classification + cross-vertical transfer | Wisdom cards + transfer scoring deployed |
-
-### Knowledge Graph Signal Weights
-
-| Signal | Weight | Source |
-|---|---|---|
-| Semantic Similarity | 0.25 | Claude API embeddings — catches meaning TF-IDF misses |
-| Behavioral Co-occurrence | 0.25 | Session-based co-access + cross-user signal (0.6/0.4 blend) |
-| Content Similarity | 0.20 | TF-IDF cosine similarity |
-| Temporal Proximity | 0.20 | Time-decay weighted co-access recency |
-| Structural Links | 0.10 | Shared tags + cluster membership |
-
-When semantic similarity is unavailable for a pair (content similarity below 0.1 threshold), weights renormalize dynamically across the remaining 4 signals.
-
-### Cascade Decay Rates
-
-Adaptive decay replaces the previous uniform 0.8 factor:
-
-| Dominant Signal | Decay Rate | Rationale |
-|---|---|---|
-| Structural link > 0.5 | 0.88 | Explicit references stay relevant longer |
-| Temporal proximity > 0.5 | 0.82 | Co-access recency fades at medium rate |
-| Behavioral co-access > 0.5 | 0.75 | Behavioral patterns fade faster |
-| Default | 0.80 | Original behavior preserved |
-
-### Architecture
-
-Every stage is pure TypeScript in the Convex runtime — no Python, no sklearn, no external ML dependencies. All LAMINAR files live in `convex/laminar/` and follow a strict boundary system:
-
-- **SoC boundary:** 7 pure computation files have zero Convex imports
-- **Bounded context:** All document reads route through `internal.documents.getForLaminar` — never direct `ctx.db.query("documents")`
-- **Reactive trigger:** Document uploads auto-enqueue LAMINAR via `ctx.scheduler.runAfter(0, ...)`
-- **Scheduled auth pattern:** Public actions split into `run` (auth-gated) and `internalRun` (accepts `userId` as arg, safe for scheduler). Scheduled functions never call `ctx.auth.getUserIdentity()`.
-- **Non-blocking signals:** Access event logging never blocks AI streaming responses
-- **Composable pipeline:** `LaminarStage` interface + `runPipeline` orchestrator in `pipeline.ts`
-- **Tier gating:** `convex/lib/tierGuard.ts` enforces feature access per subscription tier at the query layer
+- **LAMINAR** — knowledge organization pipeline (described above)
+- **COMPASS** — full-text search with access-event weighting
+- **LIGHTHOUSE** — AI Q&A with RAG + streaming Claude responses
+- **PORT** — document upload, processing, status tracking
+- **HELM** — dashboard with LAMINAR summary widgets
+- **MAIDEN VOYAGE** — new-user onboarding overlay
 
 ---
 
-## Tech Stack
+## Key architectural decisions
 
-| Layer | Technology | Role |
-|---|---|---|
-| Frontend | Next.js 16, React 19, TypeScript strict | App Router, Server + Client Components |
-| UI | Shadcn UI, Tailwind CSS 4, Lucide Icons | Accessible components, VELA brand palette |
-| Database | Convex | Real-time BaaS — queries, mutations, actions, file storage, search, WebSocket |
-| Auth | Clerk | JWT + Convex integration, multi-provider (Google, GitHub, Email) |
-| AI | claude-sonnet-4-20250514 (Anthropic) | RAG-based Q&A, 200K token context, streaming, citations, semantic graph embeddings |
-| LAMINAR | Pure TypeScript (14 files) | TF-IDF, BIC K selection, K-Means++, softmax, FFT, Hurst exponent, BFS graph traversal — zero ML deps |
-| Billing | Stripe | Recurring subscriptions, Checkout, webhooks, tier enforcement |
-| Hosting | Vercel + Convex Cloud | Edge functions, global CDN, managed backend |
+Three decisions shaped the project more than any others.
+
+### Why Convex over Postgres + a separate realtime layer
+
+Per-user data isolation is easier to enforce at the query-function level than across multiple services. Every Convex function receives an auth context; the multi-tenant boundary is a single pattern (`identity.subject` as `userId`) applied consistently. Real-time sync is native — no second websocket service to deploy, scale, and keep consistent with the primary datastore. The tradeoff is vendor lock-in and a smaller ecosystem; accepted because the product's differentiation is LAMINAR, not the storage layer.
+
+### Why pure TypeScript for LAMINAR
+
+The obvious path is a Python ML service behind an HTTP boundary. VELA deliberately rejects that: all five stages run inside a single Convex function. Benefits — zero cross-service latency, edge-runtime compatible, testable without containers, deployable as a single artifact. Cost — hand-written TF-IDF, K-Means++, FFT, and BFS implementations instead of library imports. The bet: for a corpus bounded by realistic user scale (hundreds to low thousands of documents), the hand-rolled implementations are fast enough, and the operational simplicity pays back every time a deploy happens.
+
+### Why content-addressed cache keys for AI responses
+
+The cache key is a djb2 hash of `(normalized query + sorted doc content hashes + model + maxTokens)`. When a source document is edited, its content hash changes, so the key misses naturally — no explicit invalidation pass required. The cache is therefore correct-by-construction even if a document update path forgets to call an invalidation hook. Tradeoff: cache entries for stale versions live until TTL expiry instead of being reclaimed immediately. Accepted because correctness matters more than cache-size optimality at this scale.
 
 ---
 
-## Getting Started
+## Tech stack
 
-### Prerequisites
+| Layer | Tech |
+|---|---|
+| Frontend | Next.js 16 (App Router), React 19, TypeScript strict (`exactOptionalPropertyTypes`), Tailwind CSS v4, shadcn/ui |
+| Backend | Convex (real-time, TypeScript-native) |
+| Auth | Clerk (Google, GitHub, email) |
+| Billing | Stripe (3 tiers: Free / Individual $15/mo / Team $25/user) |
+| AI | Anthropic Claude API (`claude-sonnet-4-20250514`), streaming |
+| Monitoring | Sentry (`@sentry/nextjs`), env-gated |
+| Testing | Vitest, convex-test, Playwright |
+| Deployment | Vercel + Convex Cloud |
+| Docs | TypeDoc |
 
-- Node.js 18+
-- Accounts: [Convex](https://convex.dev), [Clerk](https://clerk.com), [Anthropic](https://anthropic.com), [Stripe](https://stripe.com)
-- Stripe CLI for local webhook testing: `scoop bucket add stripe https://github.com/stripe/scoop-stripe-cli && scoop install stripe`
+---
 
-### Installation
+## Quick start
+
+**Prerequisites:** Node 20+, npm, a Convex account, a Clerk account, a Stripe account (test mode is fine), an Anthropic API key.
 
 ```bash
-git clone https://github.com/WilliamH317/VELA.git
-cd VELA
+git clone <repo>
+cd vela
 npm install
+cp .env.example .env.local
+# Fill in the 21 variables — see .env.example for subsystem groupings
+npx convex dev          # in one terminal
+npm run dev             # in another
 ```
 
-### Environment Variables
-
-Create `.env.local` in the project root:
-
-```env
-# Convex
-NEXT_PUBLIC_CONVEX_URL=https://[your-deployment].convex.cloud
-CONVEX_DEPLOYMENT=prod:[your-deployment-name]
-
-# Clerk
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
-CLERK_SECRET_KEY=sk_test_...
-CLERK_JWT_ISSUER_DOMAIN=https://[your-app].clerk.accounts.dev
-
-# Anthropic (Claude API)
-ANTHROPIC_API_KEY=sk-ant-...
-
-# Stripe
-STRIPE_SECRET_KEY=sk_test_...
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
-STRIPE_WEBHOOK_SECRET=whsec_...
-STRIPE_PRICE_INDIVIDUAL=price_...
-STRIPE_PRICE_TEAM=price_...
-NEXT_PUBLIC_STRIPE_PRICE_INDIVIDUAL=price_...
-NEXT_PUBLIC_STRIPE_PRICE_TEAM=price_...
-```
-
-### Running Locally
-
-Three terminals required when testing billing:
-
-```bash
-# Terminal 1: Convex backend
-npx convex dev
-
-# Terminal 2: Next.js frontend
-npm run dev
-
-# Terminal 3: Stripe webhook forwarding (billing only)
-stripe listen --forward-to localhost:3000/api/stripe/webhook
-```
-
-Open [http://localhost:3000](http://localhost:3000).
-
-Use Stripe test card `4242 4242 4242 4242` with any future expiry and any CVC for checkout testing.
-
-> **Note:** If Next.js shifts to port 3001 because 3000 is occupied, restart the Stripe listener with `--forward-to localhost:3001/api/stripe/webhook`. Port mismatch will silently drop all webhook events.
+Open http://localhost:3000.
 
 ---
 
-## Project Structure
+## Available scripts
+
+```bash
+npm run dev              # Next.js dev server
+npm run build            # Production build
+npm run lint             # ESLint
+
+npm run test             # Vitest — unit suite
+npm run test:coverage    # Vitest with coverage report
+npm run test:convex      # convex-test subset (Convex mutations/queries)
+npm run test:frontend    # Frontend-only test project
+npm run test:e2e         # Playwright E2E (requires Clerk test credentials)
+npm run test:e2e:headed  # Playwright with a visible browser
+npm run test:all         # Everything
+
+npm run docs:api         # Generate TypeDoc for 11 pure-TS entry points
+```
+
+---
+
+## Project structure
 
 ```
 vela/
 ├── src/
-│   ├── app/
-│   │   ├── (auth)/
-│   │   │   ├── sign-in/[[...sign-in]]/page.tsx    public
-│   │   │   └── sign-up/[[...sign-up]]/page.tsx    public
-│   │   ├── (dashboard)/
-│   │   │   ├── layout.tsx                          navigation + footer
-│   │   │   ├── dashboard/page.tsx                  HELM — tier-aware dashboard
-│   │   │   ├── documents/page.tsx                  document list
-│   │   │   ├── documents/[id]/page.tsx             document detail + CURRENTS panel
-│   │   │   ├── documents/new/page.tsx              PORT — file upload
-│   │   │   ├── search/page.tsx                     COMPASS + LIGHTHOUSE
-│   │   │   ├── archipelagos/page.tsx               LAMINAR Stage 1 — cluster view + stability scores
-│   │   │   ├── connections/page.tsx                LAMINAR Stage 3 — knowledge graph
-│   │   │   ├── cascade/page.tsx                    LAMINAR Stage 4 — butterfly effect + bidirectional impact
-│   │   │   ├── wisdom/page.tsx                     LAMINAR Stage 5 — fractal wisdom + SOUNDINGS
-│   │   │   └── upgrade/page.tsx                    pricing + Stripe checkout
-│   │   ├── (marketing)/page.tsx                    public landing page
-│   │   ├── api/
-│   │   │   └── stripe/
-│   │   │       ├── checkout/route.ts               Stripe Checkout session handler
-│   │   │       └── webhook/route.ts                Stripe webhook — tier updates
-│   │   ├── layout.tsx                              root layout
-│   │   └── globals.css                             VELA brand CSS variables
-│   │
-│   └── components/
-│       ├── ui/                                     Shadcn components (Radix primitives)
-│       ├── user-setup.tsx                          auto user creation on sign-in
-│       ├── document-card.tsx                       document list item
-│       ├── search-box.tsx                          search input
-│       ├── cascade-preview.tsx                     inline cascade warning on document edit
-│       ├── loading-wave.tsx                        reusable wave loading component
-│       ├── laminar-summary-widget.tsx              LAMINAR summary card for paid HELM
-│       └── laminar-preview.tsx                     frosted-glass teaser for free tier
-│
+│   ├── app/                   # Next.js App Router pages
+│   │   ├── (marketing)/       # Landing, Server Components only
+│   │   ├── dashboard/         # HELM
+│   │   ├── documents/         # PORT
+│   │   ├── search/            # COMPASS
+│   │   ├── lighthouse/        # LIGHTHOUSE
+│   │   └── archipelagos/      # LAMINAR cluster view
+│   └── lib/
+│       ├── logger.ts          # Next.js → Sentry forwarder, PII scrubbing
+│       └── env.ts             # Typed env var access + validation
 ├── convex/
-│   ├── schema.ts                               all tables + indexes
-│   ├── documents.ts                            PORT: upload, list, search, CRUD + limit enforcement
-│   │                                           + getForLaminar bridge (Knowledge Domain boundary)
-│   ├── ai.ts                                   LIGHTHOUSE: Claude API (two modes, non-blocking)
-│   ├── users.ts                                user management + getSubscriptionTier fallback
-│   ├── subscriptions.ts                        getUserTier, updateUserTier, createCheckoutSession
-│   ├── queries.ts                              AI query logging + LAMINAR tier-gated queries
-│   ├── auth.config.ts                          Clerk JWT config
-│   └── laminar/
-│       ├── tfidf.ts          Pure TS — TF-IDF vectorization + vertical-weighted IDF
-│       ├── kmeans.ts         Pure TS — K-Means++ + BIC optimal K selection + silhouette
-│       ├── confidence.ts     Pure TS — probabilistic membership (softmax) + stability confidence mapping
-│       ├── temporal.ts       Pure TS — FFT periodicity + exponential decay probability curves + Hurst exponent
-│       ├── cooccurrence.ts   Pure TS — per-user co-occurrence + cross-user multi-session signals
-│       ├── pipeline.ts       Pure TS — LaminarStage interface + runPipeline orchestrator
-│       ├── processors.ts     Pure TS — IProcessable: MarkdownProcessor, PdfProcessor, PlaintextProcessor
-│       ├── engine.ts         Convex — Stage 1 orchestration, run/internalRun split, incremental drift guard
-│       ├── graph.ts          Convex — 5-signal edge fusion, Claude API embeddings, bridge detection
-│       ├── runner.ts         Convex — reactive pipeline entry point
-│       ├── cascade.ts        Convex — Stage 4 bidirectional BFS + adaptive decay + bootstrap CI
-│       ├── fractal.ts        Convex — Stage 5 Hurst analysis + cross-vertical transfer scoring
-│       └── temporalRunner.ts Convex — CURRENTS pipeline orchestration
-│
-├── convex/lib/
-│   └── tierGuard.ts          Pure TS — canAccessLaminarLayer(), getLaminarPreviewMode()
-│
-├── CLAUDE.md                                   AI coding agent rules + anti-patterns
-├── .claude/vela-context.md                     current sprint state + session context
-├── middleware.ts                               Clerk route protection
-├── next.config.js
-├── tailwind.config.ts
-└── package.json
+│   ├── laminar/               # Pure-TS pipeline (SC2 boundary enforced)
+│   │   ├── tfidf.ts
+│   │   ├── kmeans.ts
+│   │   ├── confidence.ts
+│   │   ├── temporal.ts
+│   │   ├── cooccurrence.ts
+│   │   ├── pipeline.ts
+│   │   ├── processors.ts
+│   │   ├── engine.ts          # Convex orchestration layer
+│   │   ├── graph.ts
+│   │   ├── runner.ts
+│   │   ├── cascade.ts
+│   │   └── fractal.ts
+│   ├── lib/                   # Pure-TS utilities
+│   │   ├── rateLimitCore.ts
+│   │   ├── cacheKey.ts
+│   │   ├── retry.ts
+│   │   └── log.ts             # JSON logger (Convex runtime)
+│   ├── ai.ts                  # LIGHTHOUSE — Claude integration
+│   ├── aiCache.ts             # Content-addressed response cache
+│   ├── rateLimit.ts           # Sliding-window mutation layer
+│   ├── retryQueue.ts          # DLQ operations
+│   ├── documents.ts
+│   ├── search.ts
+│   └── schema.ts
+├── tests/
+│   └── e2e/                   # Playwright specs
+├── .github/workflows/
+│   ├── ci.yml
+│   ├── laminar-boundary.yml
+│   └── brand-compliance.yml
+├── .env.example               # All 21 env vars, grouped by subsystem
+├── next.config.ts             # CSP + 7 security headers
+├── vitest.config.ts
+├── playwright.config.ts
+└── typedoc.json
 ```
 
 ---
 
-## Database Schema
+## Testing
 
-12 Convex tables across core features, LAMINAR stages, and billing. All field names below are verified against the deployed schema.
+**216 tests across 14 files.** Unit tests run in ~275ms; Playwright E2E specs are scaffolded separately and require Clerk test credentials to execute.
 
-| Group | Table | Key Fields |
-|---|---|---|
-| Core | `users` | `clerkId`, `email`, `name`, `subscription` (`free`/`pro`/`enterprise`), `stripeCustomerId`, `stripeSubscriptionId`, `currentPeriodEnd` |
-| | `documents` | `userId`, `contentPlain`, `status`, `type` |
-| | `queries` | AI query logging for analytics |
-| LAMINAR Stage 1 | `clusteringRuns` | `userId`, `status`, `startedAt`, `silhouetteScore` |
-| | `clusters` | `userId`, `runId`, `name`, `topKeywords`, `centroid`, `stabilityConfidence` |
-| | `clusterMemberships` | `documentId`, `clusterId`, `probability`, `isPrimary`, `isAmbiguous` |
-| LAMINAR Stage 2 | `accessEvents` | `documentId`, `userId`, `action`, `timestamp` |
-| | `temporalPatterns` | `userId`, `documentId`, `accessRate`, `rateOfChange`, `trend`, `accessProbabilityCurve`, `hurstExponent` |
-| | `cooccurrences` | `userId`, `documentA`, `documentB`, `count`, `strength`, `multiUserStrength` |
-| LAMINAR Stage 3–4 | `knowledgeEdges` | `userId`, `sourceDocId`, `targetDocId`, `weight`, `signals` (5-signal including `embeddingSimilarity`), `isBridge` |
-| | `cascadeRuns` | `userId`, `sourceDocId`, `impactedCount`, `decay`, `threshold` |
-| | `cascadeImpacts` | `runId`, `documentId`, `impactScore`, `depth`, `direction`, `confidenceLow`, `confidenceHigh`, `path` |
+Coverage lives where it earns its keep — the pure-TS LAMINAR stages and the pure-TS ops-layer utilities (rate limiter, cache key, retry). The strategy:
 
-**Tier mapping:** The `subscription` field uses internal values `"free"`, `"pro"`, `"enterprise"` which map to the marketing names Free, Individual ($15/mo), and Team ($25/user/mo) respectively.
+- **Pure-TS core (127 LAMINAR tests + 39 ops-utility tests):** Vitest against plain TypeScript. Fast, deterministic, no harness needed. TF-IDF, K-Means++, silhouette, BIC, DFT periodicity, Hurst exponent, cosine similarity, rate-limit filtering, cache-key determinism, retry backoff math.
+- **Convex functions:** `convex-test` for in-process mutation/query testing with a fake identity context. Validates the bridge layer (`getForLaminar`) and multi-tenant isolation.
+- **End-to-end:** Playwright specs cover the critical user paths (landing → auth → dashboard → upload → search → cluster view → Q&A → help). Scaffolded; run locally against a deployed preview with Clerk test credentials.
 
-**Known field name corrections (Day 18 drift, now resolved):** `probability` (not `membershipScore`), `name` (not `label`), `topKeywords` (not `topTerms`), `startedAt` (not `createdAt`), `knowledgeEdges` (not `edges`). The canonical truth is always the deployed `convex/schema.ts` — never documentation.
+Honest gaps (would be tier-2 work in a commercial version):
+
+- No component-level React tests yet
+- Stripe webhook handler has no dedicated tests (covered indirectly via integration)
+- `convex/ai.ts` streaming path is tested through the cache, not the streaming logic itself
 
 ---
 
-## Brand Identity
+## CI/CD
 
-### Colors
+Three GitHub Actions workflows are defined in `.github/workflows/`:
 
-| Color | Hex | Usage |
-|---|---|---|
-| Deep Ocean Navy | `#1B3D5C` | Primary backgrounds, headings, body text |
-| Bright Teal | `#00BCD4` | Accents, interactive elements, CTAs, links |
-| LAMINAR Gradient | Navy → Teal | Progress bars, LAMINAR branding, premium features |
-| Coral Accent | `#FF6B6B` | Error states and urgent alerts only |
-| Sunset Gold | `#F4B860` | Premium features and achievements only |
+- **`ci.yml`** — TypeScript (`tsc --noEmit`), ESLint, all Vitest tests with coverage, bundle-size check.
+- **`laminar-boundary.yml`** — enforces SC2 boundary: pure-TS LAMINAR files must have zero `convex/_generated` imports. Also validates the bounded-context rule (5 Convex-side orchestration files) and Rule 3b auth presence.
+- **`brand-compliance.yml`** — forbids generic Tailwind blue/cyan classes, spinners (VELA uses custom wave animations), prohibited copy ("workflow," "optimize," "efficiency," "Get started"), and generic loading text.
 
-**Never use:** Generic blue (`#0000FF`, Tailwind `blue-*`), generic cyan (`cyan-*`), circular spinners (`animate-spin`).
-
-### Nautical Metaphor System
-
-| Feature | Nautical Name | Meaning |
-|---|---|---|
-| Document Upload | PORT | Cargo arrives at port |
-| Full-Text Search | COMPASS | Navigation tool |
-| AI Answers | LIGHTHOUSE | Guiding beacon |
-| Document Clusters | ARCHIPELAGOS | Self-organizing knowledge islands |
-| Temporal Patterns | CURRENTS | Ocean flows connecting islands |
-| Knowledge Graph | CHARTS | Mapped navigable connections |
-| Butterfly Effect | CASCADE | Ripple propagation through channels |
-| Fractal Wisdom | DEPTHS | Deep-sea patterns invisible from surface |
-| Wisdom Cards | SOUNDINGS | Depth measurements surfaced from DEPTHS |
-| Dashboard | HELM | Ship's control center |
-| Onboarding | MAIDEN VOYAGE | First journey |
-| Loading State | NAVIGATING | Wave/pulse animation — never spinner |
-| Empty State | STILL WATERS | "Ready for your first voyage" |
-| Error State | STORMY SEAS | "Trying again..." |
-| Doc limit hit | CARGO HOLD FULL | "Upgrade to carry more knowledge" |
-
-### Design Principles
-
-- Wave/pulse animations for all loading states — never circular spinners (`animate-spin`)
-- Nautical copy throughout — no "workflow," "optimize," "efficiency," "synergy"
-- Time-focused messaging — seconds saved, not features listed
-- Mobile-first responsive design across all features
-- Free-tier LAMINAR previews use real computed data with cosmetic blur — never placeholder text
+Under credential scope, these workflows are configured and ready to gate merges once production GitHub Secrets (`CONVEX_DEPLOY_KEY`, `NEXT_PUBLIC_CONVEX_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, E2E Clerk credentials) are provisioned and branch protection on `main` is enabled. The workflow definitions themselves are the artifact; enforcement wiring is deliberately out of scope — see Current state below.
 
 ---
 
-## Pricing
+## Observability
 
-| Tier | Price | Documents | Queries | LAMINAR Access | Internal Value |
-|---|---|---|---|---|---|
-| Free | $0/month | 10 | 20/month | Blurred preview (real data) | `"free"` |
-| Individual | $15/month | 100 | Unlimited | ARCHIPELAGOS + CURRENTS full | `"pro"` |
-| Team | $25/user/month | Unlimited | Unlimited | All 5 stages full access | `"enterprise"` |
+**Sentry** via `@sentry/nextjs`, env-gated. The application runs identically without `SENTRY_DSN` set — there are no hard dependencies, just no-op forwarders.
 
-Tier enforcement is applied at the Convex query layer via `tierGuard.ts` — not just the UI. Free users see real cluster names behind a cosmetic blur to demonstrate LAMINAR is actively working on their documents. Upgrades and downgrades take effect in real time via Stripe webhooks.
+The logging is split by runtime because Sentry's SDK cannot run inside Convex:
 
----
+- `src/lib/logger.ts` — Next.js side, forwards to Sentry with PII scrubbing.
+- `convex/lib/log.ts` — pure-TS structured JSON logger for the Convex runtime. Logs flow to Convex's built-in log stream, which can be tailed via the Convex dashboard.
 
-## Sprint Progress
-
-```
-Phase 1: FOUNDATION (Days 1-5)         100% COMPLETE
-Phase 2: INFRASTRUCTURE (Days 6-8)     100% COMPLETE
-Phase 3: CORE FEATURES (Days 9-15)     100% COMPLETE
-Phase 4: DIFFERENTIATION (Days 16-20)  100% COMPLETE
-Phase 5: POLISH & BILLING (Days 21-25) 100% COMPLETE
-Phase 6: LAUNCH (Days 26-30)            IN PROGRESS  <- NOW
-```
-
-**Day 26 of 30 — 87% Complete**
-
-### Complete
-
-- [x] JavaScript async/await fundamentals (Days 1–5)
-- [x] Next.js 16 + React 19 + TypeScript infrastructure (Day 6)
-- [x] Convex real-time database + Clerk authentication (Days 7–8)
-- [x] PORT — document upload with PDF extraction (Days 9–10)
-- [x] COMPASS — full-text search with real-time results (Days 11–12)
-- [x] LIGHTHOUSE — AI Q&A with streaming + citations, dual-mode (Days 13–15)
-- [x] LAMINAR Stage 1 — ARCHIPELAGOS clustering (Day 16)
-- [x] LAMINAR Stage 2 — CURRENTS temporal patterns + co-occurrence (Day 17)
-- [x] LAMINAR Stage 3 — CHARTS knowledge graph, 24 edges (Day 18)
-- [x] LAMINAR Stage 4 — CASCADE butterfly effect prediction (Day 19)
-- [x] LAMINAR Stage 5 — Fractal Wisdom multi-scale patterns (Day 20)
-- [x] SC2 Architecture Refactor — reactive pipeline, bounded context, composable stages (Day 20)
-- [x] HELM dashboard redesign — tier-aware LAMINAR integration, LoadingWave, LaminarSummaryWidget (Day 21)
-- [x] WCAG 2.1 AA accessibility + Lighthouse 90+ performance (Day 22)
-- [x] Stripe billing — 3-tier checkout, webhooks, real-time tier enforcement, document limits (Day 23)
-- [x] MAIDEN VOYAGE onboarding flow + sample agency documents (Day 24)
-- [x] Error boundaries + rate limiting + regression test (Day 25)
-- [x] LAMINAR algorithm improvements — BIC K selection, FFT periodicity, Hurst exponent, 5-signal graph, bidirectional CASCADE, bootstrap CI, cross-vertical transfer scoring (post-Day 25)
-- [x] Reactive pipeline auth fix — run/internalRun split pattern across engine.ts and cascade.ts
-- [x] CASCADE page — /cascade with document selector, bidirectional impact tree, CI ranges
-
-### Active (Phase 6)
-
-- [ ] Help center and documentation (Day 26)
-- [ ] High-converting landing page + demo video (Day 27)
-- [ ] Beta testing with 5–8 agency founders (Day 28)
-- [ ] Critical bug fixes + launch assets (Day 29)
-- [ ] Product Hunt + LinkedIn agency outreach (Day 30)
+A custom `global-error.tsx` captures uncaught exceptions to Sentry with VELA's nautical branding, so the user-facing error UI remains on-brand even when the app crashes.
 
 ---
 
-## Performance
+## Security
 
-| Metric | Value |
-|---|---|
-| LIGHTHOUSE response | 7–9 seconds |
-| COMPASS search | < 100ms |
-| Document upload | 1–3 seconds |
-| LAMINAR clustering (19 docs) | 240ms |
-| LAMINAR clustering (7 docs, original baseline) | 202ms |
-| Knowledge graph build | < 500ms |
-| CASCADE prediction | < 200ms |
-| Page load (first visit) | 1–2 seconds |
-| Page load (cached) | < 500ms |
-| Stripe webhook → tier update | < 2 seconds |
+- **CSP + 7 security headers** in `next.config.ts` — scoped allowlist for Clerk, Convex, Stripe, Sentry. HSTS is production-gated (off in dev).
+- **Sliding-window rate limiting** on LIGHTHOUSE: 10 requests per minute (burst) + 60 per hour (sustained). Atomic mutations — no TOCTOU. Pure-TS core in `convex/lib/rateLimitCore.ts` is exhaustively tested (14 tests including burst-then-wait and mutation-safety cases).
+- **Multi-tenant isolation** at the query function level. Every data-touching mutation/query resolves `identity.subject` and scopes queries accordingly.
+- **Stripe webhook verification** via signed payloads, with idempotency guarded by event ID.
+- **Input sanitization** on all user-facing text fields via DOMPurify before rendering.
+
+Known open items documented as intentional tradeoffs:
+
+- `'unsafe-inline'` and `'unsafe-eval'` remain in the `script-src` CSP directive pending a nonce-based migration (paired with a middleware refactor).
+- The monthly quota check in `convex/ai.ts` has a residual TOCTOU window; fix is the same atomic mutation pattern used by the rate limiter. Accepted under credential scope, documented in CLAUDE.md so it isn't "discovered" and patched in isolation.
 
 ---
 
-## Known Limitations
+## Operational features
 
-- **PDF extraction:** Status under verification — `pdf-parse` had module resolution issues in the Convex runtime during Phase 3; may have been resolved. Text and Markdown files work fully.
-- **No pagination:** Document list returns all documents. Needs pagination for 100+ docs (Month 2 roadmap).
-- **No automated test framework:** Validation is manual integration testing — no Jest or Vitest configured.
-- **LAMINAR cold-start:** With fewer than 3 documents, clustering is skipped. With fewer than 10 documents and no usage history, behavioral and temporal signals are near-zero. Content similarity dominates appropriately at cold-start. Hurst exponent requires ≥ 20 access events for a reliable estimate.
-- **O(n²) graph scaling:** Knowledge graph edge computation is quadratic. Guarded at 200 documents; above that, partitions by cluster. Semantic embedding via Claude API is batched (10 pairs/call) and skipped for pairs with zero TF-IDF overlap.
-- **processors.ts not yet active in hot path:** `IProcessable` and `buildTFIDFFromSignals` are deployed infrastructure but `runner.ts` still uses the original `contentPlain` path. Activation deferred to Month 2 after usage data validates the improvement.
-- **No Customer Portal:** Subscription self-service requires contacting support until the Stripe Customer Portal route is wired up.
-- **Cross-vertical transfer scoring:** `computeCrossVerticalTransferScore` is deployed and functional, but returns trivially high scores in single-vertical mode (all documents tagged `"agency"`). Full cross-vertical intelligence activates when a second vertical (Customer Support) is onboarded.
-- **Silhouette scores decline with corpus growth:** As the document corpus grows beyond 10–15 documents, silhouette scores will be lower than the original 0.1531 baseline. This is correct — more documents with diverse content produce harder-to-separate clusters. The stability confidence label system communicates this honestly to users.
+**AI response cache** — content-addressed djb2 hash of `(normalized query + sorted doc content hashes + model + maxTokens)`, 24-hour TTL. Cache hits still fire `accessEvents` because behavioral signal should be truthful regardless of cache state. A `metadata.cached` flag surfaces the hit to the UI for honesty.
+
+**Retry + dead-letter queue** — LAMINAR pipeline failures retry with exponential backoff and bounded jitter (±20%). Default policy: 3 attempts, 1s base, 60s max. Permanent failures land in a `deadLetterJobs` table with an operator resolution workflow. Retry state (`attempt`, `firstAttemptAt`) is threaded through scheduler arguments so retries are stateless across invocations.
 
 ---
 
-## Architecture Notes
+## Environment variables
 
-### Scheduled Action Auth Pattern
+All 21 variables are documented in [`.env.example`](./.env.example), grouped by subsystem:
 
-All Convex actions called via `ctx.scheduler.runAfter()` must receive `userId` as an explicit argument. Scheduled functions run without an authenticated session — `ctx.auth.getUserIdentity()` returns null. The pattern:
-
-```typescript
-// Public action (auth-gated, user-facing)
-export const run = action({
-  handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
-    return ctx.runAction(internal.laminar.engine.internalRun, {
-      ...args,
-      userId: identity.subject,
-    });
-  },
-});
-
-// Internal action (no auth check — userId passed explicitly)
-export const internalRun = internalAction({
-  args: { userId: v.string(), ...otherArgs },
-  handler: async (ctx, { userId, ...args }) => {
-    // Use userId directly — never ctx.auth.getUserIdentity()
-  },
-});
-```
-
-This pattern is applied to `engine.ts` and `cascade.ts`. Any future scheduled LAMINAR action must follow it.
-
-### Schema Drift Prevention
-
-Field names in documentation have historically diverged from deployed schema. The canonical truth is always the deployed `convex/schema.ts`. Before writing any Convex integration code:
-
-```powershell
-# Read deployed schema
-Get-Content convex/schema.ts
-
-# Verify LAMINAR SoC boundary — must return zero matches
-Select-String -Pattern "import.*convex|import.*_generated" `
-  -Path convex/laminar/tfidf.ts, convex/laminar/kmeans.ts, `
-         convex/laminar/confidence.ts, convex/laminar/pipeline.ts, `
-         convex/laminar/processors.ts, convex/laminar/temporal.ts, `
-         convex/laminar/cooccurrence.ts
-
-# Verify bounded context — must return zero matches
-Select-String -Pattern 'query\("documents"\)|query\("users"\)' `
-  -Path convex/laminar/*.ts
-```
+- **Convex** — `CONVEX_DEPLOYMENT`, `NEXT_PUBLIC_CONVEX_URL`, `CONVEX_DEPLOY_KEY`
+- **Clerk** — publishable/secret keys, webhook secret, sign-in/sign-up URLs
+- **Stripe** — secret key, webhook secret, price IDs (Individual, Team)
+- **Anthropic** — `ANTHROPIC_API_KEY`
+- **Sentry** (optional, env-gated) — `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`
+- **E2E** (testing only) — `E2E_CLERK_USER_EMAIL`, `E2E_CLERK_USER_PASSWORD`
 
 ---
 
-## About VELA
+## Deployment
 
-**Mission:** Give knowledge workers their time back by instantly connecting them with answers, wherever those answers live.
+VELA deploys to **Vercel** (frontend) + **Convex Cloud** (backend), coupled via `NEXT_PUBLIC_CONVEX_URL` and `CONVEX_DEPLOY_KEY`.
 
-**Beachhead Market:** Freelance agencies (5–25 person service firms — marketing agencies, design studios, IT consultancies) with business budgets, measurable ROI from billable hours recovered, and individual decision makers who adopt without procurement.
-
-**Expansion Path:** Freelance Agencies (M0–6) → Customer Support (M3–9) → Sales (M9–15) → Legal/Medical (M15+). 90% code reuse — only onboarding language, example templates, and integration connectors are customized per vertical.
+Under credential scope, the deployed instance runs the application with development/test-mode credentials for Stripe and Clerk. Production-grade deployment (live Stripe mode, production Clerk instance, Sentry project wiring, branch-protected CI) is deliberately out of scope — see Current state below.
 
 ---
 
-**William Horton** — Solo Founder and Developer
+## Current state
+
+VELA is a solo-built portfolio project, not a live commercial product. The application code and architecture are complete and deployed as a pre-seeded demo; the remaining work to turn it into a production SaaS is operational wiring rather than engineering.
+
+What that means concretely:
+
+- **Stripe, Clerk, and Sentry are implemented in code** but wired for test/development environments. Stripe runs in test mode, Clerk uses test keys (`pk_test_` / `sk_test_`), and no Sentry project is provisioned (the SDK is installed and env-gated — absent `SENTRY_DSN`, it no-ops cleanly).
+- **CI workflows are defined but not gating merges.** GitHub Secrets aren't set and branch protection on `main` is off. The workflow files themselves are the artifact; enabling enforcement is a configuration step.
+- **The live deployment is a pre-seeded demo account** rather than a multi-tenant production system.
+
+This scope was deliberate. The architecture, the math, the bounded contexts, and the operational-feature implementations are demonstrable here; the remaining work (live Stripe products, production Clerk instance, Sentry DSN wiring, CI enforcement) is separate from the engineering credential this project represents.
+
+Honest gaps within credential scope — things that would be tier-2 work in a commercial version:
+
+- Some React components lack unit tests
+- The CSP still permits `unsafe-inline` / `unsafe-eval` in `script-src`
+- Cache invalidation for edited documents is key-miss-based rather than explicit
+- `convex/ai.ts` has a residual TOCTOU window on the monthly quota check
+
+The tech is real and the tradeoffs are deliberate. If anything here is interesting, happy to walk through it.
 
 ---
 
-**Last Updated:** March 2026 (Day 26)
-**Status:** Active Development — 87% Complete — Phase 6 in progress
-**Next Milestone:** Help center + documentation (Day 26)
-**Launch Countdown:** 4 days
+## License
+
+Proprietary. All rights reserved.

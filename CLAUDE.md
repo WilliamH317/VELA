@@ -17,6 +17,8 @@ This file (`CLAUDE.md`) works alongside `.claude/vela-context.md`.
 
 **Rule:** Do NOT update `CLAUDE.md` during a session unless a new *permanent* pattern was discovered. Session-specific observations → `vela-context.md` only.
 
+**Rule 2 — Decompose before delete.** When cutting stale content from either file (outdated checklists, superseded follow-ups, scope-changed items), first extract any durable lesson into its proper home — permanent patterns and intentional-gap scope tags go in CLAUDE.md; current-state records go in `vela-context.md`. Hoarding keeps stale signal in active context; purging loses hard-won knowledge. Retire the action item, keep the reasoning.
+
 ## Key Constraints
 
 - **LAMINAR is pure TypeScript — NO Python, NO sklearn, NO external ML deps. No exceptions.**
@@ -367,6 +369,20 @@ Agency teams. User-facing examples must reference client briefs, SOWs, meeting n
 15. **Never create `animate-spin` spinners** — wave/pulse animations only.
 16. **Never write "Loading..."** — use nautical equivalents.
 17. **Never use corporate jargon** in user-facing text.
+
+### Security & Concurrency
+
+18. **Never gate a counter with `ctx.runQuery` + conditional mutation inside an action.** TOCTOU gap — parallel requests all pass the check before any increment lands. The rate limiter in `convex/rateLimit.ts` solves it correctly: a single atomic mutation reads the counter and writes the new value in one transaction. Any new quota/limit/counter MUST use the atomic pattern. The monthly quota in `convex/ai.ts` currently has this gap (accepted under credential-mode scope, not a hidden bug).
+
+19. **CSP uses `'unsafe-inline'` + `'unsafe-eval'` in `script-src` by design.** Next.js inline hydration scripts require it without a per-request nonce, and CSP generation lives in `next.config.ts` `headers()` which is static per build. A nonce-based CSP requires moving generation into middleware. Removing `unsafe-inline` without that refactor breaks hydration — accept the tradeoff unless doing the full middleware migration.
+
+### Known Intentional Gaps (Credential Scope)
+
+Scope-tag any deliberate tradeoff here so a future session doesn't helpfully "fix" it. If an item below feels wrong, the right response is to challenge the scope, not patch the code.
+
+20. **`invalidateForDocument` is unwired.** Helper exists in `convex/aiCache.ts` but no doc-edit/delete mutations exist to wire into. Acknowledged in README Known Limitations. Do NOT build doc-edit mutations solely to wire the invalidator — the gap is only real when doc-edit ships.
+
+21. **3 user-facing `animate-spin` instances remain** (`src/components/lighthouse-search.tsx:398`, `src/app/(dashboard)/documents/page.tsx:31` and `:298`). Plus one more in `src/app/(dashboard)/test-convex/page.tsx` that gets removed with the page. Brand rule #15 holds for all new code; these three are credential-mode Block C nice-to-have cleanup. Don't replace them as incidental drive-by work unless already editing the surrounding file for another reason.
 
 ---
 

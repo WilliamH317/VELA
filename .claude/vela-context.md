@@ -2,7 +2,9 @@
 
 Deep context for AI assistants working on the VELA codebase. Companion to `CLAUDE.md` — while CLAUDE.md covers permanent rules and anti-patterns, this file covers current state, actual file paths, implementation history, and cross-stage dependencies.
 
-**Last Updated:** March 26, 2026 (Day 26 of 30-day sprint)
+> **Mode:** VELA in credential mode through 2026-05-31 — no production deploy, no observability, no billing. See README + ADRs for scope.
+
+**Last Updated:** April 18, 2026 (post-Day 26, operational hardening sprint complete)
 
 ---
 
@@ -455,3 +457,33 @@ When `computeCrossVerticalTransferScore` is called with two patterns from the sa
 - This is correct and expected behavior in single-vertical mode
 - Activates meaningfully when Customer Support (Vertical 2) is onboarded
 - The baseline inter-cluster similarity at Day 26 corpus state is the **before** measurement for future cross-vertical delta validation
+
+---
+
+## Operational Hardening Sprint (Completed 2026-04-18, post-Day 26)
+
+Eight-phase sprint after the Day 26 help center commit. All code in place, tests green (216/216), typecheck clean. Phase 9 (containerization) explicitly skipped — re-open when onboarding first teammate.
+
+### Phases Shipped
+
+| Phase | Area | Key Artifacts |
+|---|---|---|
+| 1 | Testing foundation | vitest split projects (`convex` + `frontend`), 216 tests across 14 files, convex-test for DB semantics |
+| 2 | CI/CD | 3 GitHub Actions workflows: typecheck + lint, vitest, LAMINAR boundary + brand compliance |
+| 3 | Monitoring | Sentry in `src/instrumentation.ts` + `instrumentation-client.ts` (env-gated), `src/app/global-error.tsx`, dual loggers (`src/lib/logger.ts` + `convex/lib/log.ts`) |
+| 4a | Rate limiting | `rateLimits` table, pure TS `convex/lib/rateLimitCore.ts`, `convex/rateLimit.ts` atomic multi-bucket check, wired into LIGHTHOUSE at minute (10) + hour (60) tiers |
+| 4b | Security headers | CSP + HSTS (prod only) + 5 more via `next.config.ts` headers(). Allowlist scoped to Clerk / Convex (incl. `wss://*.convex.cloud`) / Stripe / Turnstile / Sentry tunnel |
+| 5 | Response cache | `aiCache` table, pure TS `convex/lib/cacheKey.ts` (djb2 hash over query + sorted `docId:contentHash` + model + maxTokens), `convex/aiCache.ts` with lookup/store/recordHit/invalidateForDocument. Wired into both `askQuestion` + `generateAnswer`. `metadata.cached: boolean` on response. Cache hits skip Claude but still fire access events. |
+| 6 | Retry + DLQ | `deadLetterJobs` table, pure TS `convex/lib/retry.ts` (exponential + bounded jitter, injectable RNG), `convex/retryQueue.ts` with recordDeadLetter/listDeadLetters/markResolved. `triggerClustering` in `convex/laminar/runner.ts` now self-schedules retries with `attempt` + `firstAttemptAt` threaded through scheduler args. Default policy: 3 attempts / 1s base / 60s max / ±20% jitter. |
+| 7 | API docs | `typedoc` dev dep, `typedoc.json` with 11 pure TS entry points (LAMINAR math + lib helpers), `docs:api` npm script, `docs/api/` gitignored |
+| 8 | Secrets | `.env.example` with 21 vars across 6 subsystems + where-to-get-it notes |
+
+### Key Design Decisions Worth Remembering
+
+- **Cache key is content-addressed** — doc edits change contentHash, old entries unreachable by definition. No explicit invalidation needed on edit. 24h TTL backstops the unreachable ones.
+- **Cache key is user-scoped via defense-in-depth** — lookup checks userId match even after key hit. But the key itself is NOT user-scoped, so same-content-same-query across team members shares cache entries naturally (ready for team workspaces).
+- **Rate limiter fires before monthly quota** — cheapest gate first. Atomic mutation eliminates TOCTOU class of bug that the monthly quota still has.
+- **Retry state lives in scheduler args** — `attempt`, `firstAttemptAt` threaded through `scheduler.runAfter`, not in memory. Convex-idiomatic.
+- **DLQ writes from the action handler, not a generic wrapper** — Convex actions need their own function references for scheduler.runAfter, so a generic retry wrapper isn't idiomatic. Callers use `convex/lib/retry.ts` for the backoff math and call `retryQueue.recordDeadLetter` directly.
+- **Sentry/Convex runtime boundary** — `src/lib/logger.ts` forwards to Sentry; `convex/lib/log.ts` is pure JSON (Convex dashboard renders natively). Do not cross-import.
+
