@@ -374,6 +374,71 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_source", ["userId", "sourceDocId"]),
 
+  // ─────────────────────────────────────────────
+  // LIGHTHOUSE response cache (Phase 5)
+  // ─────────────────────────────────────────────
+  // Cache key is content-addressed: djb2(query + sorted(docId:contentHash) +
+  // model + maxTokens). Doc edits produce new contentHash → old cache entries
+  // become unreachable. TTL backstops the unreachable ones.
+
+  aiCache: defineTable({
+    cacheKey: v.string(),
+    userId: v.string(),
+    query: v.string(), // Stored for debugging/analytics only — not part of key lookup
+    documentIds: v.array(v.id("documents")),
+    answer: v.string(),
+    sources: v.array(
+      v.object({
+        id: v.id("documents"),
+        title: v.string(),
+        type: v.string(),
+      }),
+    ),
+    tokensUsed: v.number(),
+    model: v.string(),
+    createdAt: v.number(),
+    lastHitAt: v.number(),
+    hitCount: v.number(),
+  })
+    .index("by_cache_key", ["cacheKey"])
+    .index("by_user", ["userId"]),
+
+  // ─────────────────────────────────────────────
+  // Rate Limiting (Phase 4 — request-level throttling)
+  // ─────────────────────────────────────────────
+  // Sliding-window log per (userId, action). Distinct from the
+  // monthly quota in users.queriesThisMonth (billing tier).
+  // Actions use dot notation: "lighthouse.minute", "lighthouse.hour".
+
+  rateLimits: defineTable({
+    userId: v.string(),
+    action: v.string(),
+    timestamps: v.array(v.number()), // Unix ms, most recent last
+    updatedAt: v.number(),
+  }).index("by_user_action", ["userId", "action"]),
+
+  // ─────────────────────────────────────────────
+  // Dead-Letter Queue (Phase 6 — background job reliability)
+  // ─────────────────────────────────────────────
+  // When a scheduled action exhausts its retry budget, the final failure
+  // is recorded here for operator inspection. Sentry + structured logs
+  // already capture individual failures — this table is the durable
+  // "needs human attention" queue you can query from the admin UI.
+
+  deadLetterJobs: defineTable({
+    jobName: v.string(), // e.g., "laminar.triggerClustering"
+    args: v.string(), // JSON-serialized original args
+    lastError: v.string(),
+    attempts: v.number(), // Total attempts made before giving up
+    firstAttemptAt: v.number(),
+    lastAttemptAt: v.number(),
+    userId: v.optional(v.string()), // Optional — not every job is user-scoped
+    resolvedAt: v.optional(v.number()), // Set when operator marks it handled
+  })
+    .index("by_job_name", ["jobName"])
+    .index("by_user", ["userId"])
+    .index("by_last_attempt", ["lastAttemptAt"]),
+
   /** Individual impact predictions from a cascade run. */
   cascadeImpacts: defineTable({
     userId: v.string(),
