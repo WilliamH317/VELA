@@ -1,0 +1,30 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": [
+    "convex/laminar/tfidf.ts",
+    "convex/laminar/kmeans.ts",
+    "convex/laminar/confidence.ts",
+    "convex/laminar/temporal.ts",
+    "convex/laminar/cooccurrence.ts",
+    "convex/laminar/processors.ts",
+    "convex/laminar/pipeline.ts",
+    "convex/lib/cacheKey.ts",
+    "convex/lib/retry.ts",
+    "convex/lib/rateLimitCore.ts",
+    "convex/lib/log.ts"
+  ],
+  "out": "docs/api",
+  "name": "VELA API — Pure TS Core",
+  "includeVersion": true,
+  "excludeInternal": true,
+  "excludePrivate": true,
+  "exclude": ["**/*.test.ts"],
+  "hideGenerator": true,
+  "readme": "none",
+  "skipErrorChecking": true,
+  "treatWarningsAsErrors": false,
+  "categorizeByGroup": true,
+  "navigationLinks": {
+    "GitHub": "https://github.com/"
+  }
+}
