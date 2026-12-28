@@ -1,15 +1,21 @@
 /**
- * Subscription Management — Tier Queries + Webhook Update
+ * Subscription Management — Tier Queries + Webhook-Side Writes
  *
- * getUserTier: Public query for client-side tier checks.
- * updateUserTier: Public mutation called by Stripe webhook handler.
- *   Protected by data flow (webhook verifies Stripe signature before calling).
+ * getUserTier / getUserLimits: Public queries for client-side tier checks.
+ * updateUserTier / getUserByStripeCustomer: INTERNAL — called only from the
+ *   Convex HTTP action at convex/http.ts after signature verification.
+ *   Making these internalMutation / internalQuery removes the auth hole
+ *   where any browser could call them directly via the Convex HTTP API.
  *
  * Internal schema values: "free" | "pro" | "enterprise"
  * Marketing names: Free | Individual ($15/mo) | Team ($25/user/mo)
  */
 
-import { query, mutation } from "./_generated/server";
+import {
+  query,
+  internalMutation,
+  internalQuery,
+} from "./_generated/server";
 import { v } from "convex/values";
 
 // ============================================================================
@@ -84,13 +90,14 @@ export const getUserLimits = query({
 /**
  * Update a user's subscription tier after Stripe webhook confirmation.
  *
- * Called server-to-server from the Next.js webhook handler (which has
- * already verified the Stripe signature). Not called from client code.
+ * INTERNAL — called only by the Convex HTTP action at convex/http.ts,
+ * which has already verified the Stripe signature. Not reachable from
+ * the browser-facing `api.*` namespace.
  *
- * Uses conditional spreading for optional Stripe fields
- * to satisfy exactOptionalPropertyTypes.
+ * Uses conditional spreading for optional Stripe fields to satisfy
+ * exactOptionalPropertyTypes.
  */
-export const updateUserTier = mutation({
+export const updateUserTier = internalMutation({
   args: {
     clerkId: v.string(),
     tier: v.union(
@@ -138,9 +145,13 @@ export const updateUserTier = mutation({
 
 /**
  * Look up a user by their Stripe customer ID.
- * Used by the webhook handler for subscription.deleted events.
+ *
+ * INTERNAL — used by the Convex HTTP action at convex/http.ts for
+ * customer.subscription.deleted + customer.subscription.updated flows.
+ * Not public — exposing the Stripe-customer-ID → Clerk-ID mapping to
+ * unauth callers would be a PII correlation leak.
  */
-export const getUserByStripeCustomer = query({
+export const getUserByStripeCustomer = internalQuery({
   args: { stripeCustomerId: v.string() },
   handler: async (
     ctx,

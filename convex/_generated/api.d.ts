@@ -11,6 +11,7 @@
 import type * as ai from "../ai.js";
 import type * as aiCache from "../aiCache.js";
 import type * as documents from "../documents.js";
+import type * as http from "../http.js";
 import type * as laminar_access from "../laminar/access.js";
 import type * as laminar_cascade from "../laminar/cascade.js";
 import type * as laminar_confidence from "../laminar/confidence.js";
@@ -48,6 +49,7 @@ declare const fullApi: ApiFromModules<{
   ai: typeof ai;
   aiCache: typeof aiCache;
   documents: typeof documents;
+  http: typeof http;
   "laminar/access": typeof laminar_access;
   "laminar/cascade": typeof laminar_cascade;
   "laminar/confidence": typeof laminar_confidence;
