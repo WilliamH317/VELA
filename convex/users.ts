@@ -8,6 +8,7 @@
 //   Index: by_clerk_id → ["clerkId"]
 
 import { mutation, query, internalQuery, internalMutation } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
 
 // ─────────────────────────────────────────────
@@ -85,29 +86,35 @@ export const getSubscriptionTier = query({
 // ─────────────────────────────────────────────
 
 /**
- * Create or sync a user record from Clerk identity data.
+ * Create or sync the caller's own user record.
  *
  * Called by the UserSetup component on every authenticated page load:
  * - First sign-in: creates the user record with "free" defaults
  * - Return visits: syncs profile fields (name, email, avatar) in case
  *   the user updated their Clerk profile
  *
+ * The record is always keyed by identity.subject. There is no clerkId
+ * argument, so a caller can't create or update anyone else's record.
+ *
  * Returns the user's Convex document ID.
  */
 export const createOrSync = mutation({
   args: {
-    clerkId: v.string(),
     email: v.string(),
     name: v.string(),
     imageUrl: v.optional(v.string()),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<Id<"users">> => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+    const clerkId = identity.subject;
+
     const now = Date.now();
 
     // Check for existing user
     const existing = await ctx.db
       .query("users")
-      .withIndex("by_clerk_id", (q) => q.eq("clerkId", args.clerkId))
+      .withIndex("by_clerk_id", (q) => q.eq("clerkId", clerkId))
       .first();
 
     if (existing) {
@@ -139,7 +146,7 @@ export const createOrSync = mutation({
 
     // First sign-in — welcome aboard, Captain
     const userId = await ctx.db.insert("users", {
-      clerkId: args.clerkId,
+      clerkId,
       email: args.email,
       name: args.name,
       ...(args.imageUrl !== undefined && { imageUrl: args.imageUrl }),
@@ -200,40 +207,6 @@ export const completeOnboarding = mutation({
     if (!user) throw new Error("User not found");
 
     await ctx.db.patch(user._id, { onboardingComplete: true });
-  },
-});
-
-/**
- * @deprecated Use createOrSync instead. Kept for backward compatibility
- * with any existing UserSetup components that call `api.users.create`.
- */
-export const create = mutation({
-  args: {
-    clerkId: v.string(),
-    email: v.string(),
-    name: v.string(),
-    imageUrl: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    const existing = await ctx.db
-      .query("users")
-      .withIndex("by_clerk_id", (q) => q.eq("clerkId", args.clerkId))
-      .first();
-
-    if (existing) {
-      return existing._id;
-    }
-
-    const now = Date.now();
-    return await ctx.db.insert("users", {
-      clerkId: args.clerkId,
-      email: args.email,
-      name: args.name,
-      ...(args.imageUrl !== undefined && { imageUrl: args.imageUrl }),
-      subscription: "free",
-      createdAt: now,
-      updatedAt: now,
-    });
   },
 });
 

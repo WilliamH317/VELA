@@ -15,14 +15,16 @@ export function UserSetup() {
 
     const createUser = async () => {
       try {
-        await convex.mutation(api.users.create, {
-          clerkId: user.id,
+        // The record is keyed by the signed-in identity on the server.
+        await convex.mutation(api.users.createOrSync, {
           email: user.emailAddresses[0]?.emailAddress || "",
           name: user.fullName || "",
           imageUrl: user.imageUrl,
         });
       } catch (error) {
-        console.log("User might already exist");
+        // createOrSync returns the existing record instead of failing, so any
+        // error here is real.
+        console.error("[UserSetup] createOrSync failed:", error);
       }
     };
 
