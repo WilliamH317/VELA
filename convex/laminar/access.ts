@@ -24,6 +24,11 @@ export const logAccess = mutation({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
 
+    // Ownership: only log access to the caller's own documents. Forged events
+    // on other users' documents would skew their co-occurrence signals.
+    const doc = await ctx.db.get(args.documentId);
+    if (!doc || doc.userId !== identity.subject) return null;
+
     // Deduplicate: don't log the same doc+action+session within 30 seconds
     const recentEvents = await ctx.db
       .query("accessEvents")

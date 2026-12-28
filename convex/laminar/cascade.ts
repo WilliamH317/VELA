@@ -409,6 +409,18 @@ export const runCascade = action({
   handler: async (ctx, args): Promise<CascadeSummary> => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
+
+    // Ownership: the source document must be one of the caller's own.
+    // Read through the getForLaminar bridge (bounded-context rule), which
+    // returns only the caller's "ready" documents. Same error for missing
+    // and not-owned, so document ids from other users aren't confirmed.
+    const ownDocs = await ctx.runQuery(internal.documents.getForLaminar, {
+      userId: identity.subject,
+    });
+    if (!ownDocs.some((doc) => doc._id === args.sourceDocId)) {
+      throw new Error("Document not found");
+    }
+
     return ctx.runAction(internal.laminar.cascade.internalRunCascade, {
       sourceDocId: args.sourceDocId,
       userId: identity.subject,

@@ -811,12 +811,17 @@ export const getLatestCascadeRun = query({
     if (!identity) return null;
     const userId = identity.subject;
 
-    return ctx.db
+    const run = await ctx.db
       .query("cascadeRuns")
       .withIndex("by_source", (q) =>
         q.eq("userId", userId).eq("sourceDocId", args.sourceDocId),
       )
       .order("desc")
       .first();
+
+    // Verify run belongs to user (same check as getCascadeImpacts). The index
+    // already scopes by userId; this keeps the guarantee if the query changes.
+    if (!run || run.userId !== userId) return null;
+    return run;
   },
 });
