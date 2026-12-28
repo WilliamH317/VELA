@@ -382,7 +382,7 @@ Scope-tag any deliberate tradeoff here so a future session doesn't helpfully "fi
 
 20. **`invalidateForDocument` is unwired.** Helper exists in `convex/aiCache.ts` but no doc-edit/delete mutations exist to wire into. Acknowledged in README Known Limitations. Do NOT build doc-edit mutations solely to wire the invalidator — the gap is only real when doc-edit ships.
 
-21. **3 user-facing `animate-spin` instances remain** (`src/components/lighthouse-search.tsx:398`, `src/app/(dashboard)/documents/page.tsx:31` and `:298`). Plus one more in `src/app/(dashboard)/test-convex/page.tsx` that gets removed with the page. Brand rule #15 holds for all new code; these three are credential-mode Block C nice-to-have cleanup. Don't replace them as incidental drive-by work unless already editing the surrounding file for another reason.
+21. **3 user-facing `animate-spin` instances remain** (`src/components/lighthouse-search.tsx:398`, `src/app/(dashboard)/documents/page.tsx:31` and `:298`). These are the only `animate-spin` instances left in `src/`. Brand rule #15 holds for all new code; these three are credential-mode Block C nice-to-have cleanup. Don't replace them as incidental drive-by work unless already editing the surrounding file for another reason.
 
 ---
 

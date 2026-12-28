@@ -94,13 +94,6 @@ interface LighthouseResponse {
   };
 }
 
-interface ConnectionTestResponse {
-  success: boolean;
-  message: string;
-  model?: string;
-  apiKeyValid: boolean;
-}
-
 // ============================================================================
 // HELPER FUNCTIONS
 // ============================================================================
@@ -704,66 +697,6 @@ Once you upload relevant documents, I'll be able to search them and provide deta
         cached: false,
       },
     };
-  },
-});
-
-// ============================================================================
-// UTILITY ACTIONS
-// ============================================================================
-
-/**
- * Test Claude API Connection
- */
-export const testConnection = action({
-  args: {},
-  handler: async (ctx): Promise<ConnectionTestResponse> => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) {
-      throw new Error("⚓ Not authenticated - please sign in");
-    }
-
-    console.log("[LIGHTHOUSE] Testing Claude API connection...");
-
-    try {
-      const response = await anthropic.messages.create({
-        model: DEFAULT_MODEL,
-        max_tokens: 100,
-        messages: [
-          {
-            role: "user",
-            content: "Reply with exactly: 'VELA LIGHTHOUSE operational ⚓'",
-          },
-        ],
-      });
-
-      const text = extractAnswerText(response);
-      const tokensUsed =
-        response.usage.input_tokens + response.usage.output_tokens;
-
-      console.log(
-        `[LIGHTHOUSE] ✓ Connection successful (${tokensUsed} tokens used)`
-      );
-
-      return {
-        success: true,
-        message: text,
-        model: response.model,
-        apiKeyValid: true,
-      };
-    } catch (error) {
-      console.error("[LIGHTHOUSE] ✗ Connection failed:", error);
-
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Connection failed - check API key in .env.local";
-
-      return {
-        success: false,
-        message,
-        apiKeyValid: false,
-      };
-    }
   },
 });
 

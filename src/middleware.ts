@@ -28,7 +28,6 @@ export const config = {
     '/connections/:path*',
     '/lighthouse/:path*',
     '/upload/:path*',
-    '/test-center/:path*',
     '/cascade/:path*',
     '/wisdom/:path*',
     '/(api|trpc)(.*)',

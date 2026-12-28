@@ -84,7 +84,6 @@ app/
 ├── (dashboard)/cascade/page.tsx                 ✅  (LAMINAR Stage 4 — NEW: bidirectional impact tree + CI ranges)
 ├── (dashboard)/wisdom/page.tsx                  ✅  (LAMINAR Stage 5 — Hurst attractor labels)
 ├── (dashboard)/upgrade/page.tsx                 ✅  (pricing + Stripe checkout)
-├── (dashboard)/test-center/page.tsx             ✅  (Day 21 — in-memory LAMINAR simulator)
 ├── (marketing)/page.tsx                         ✅
 └── api/stripe/
     ├── checkout/route.ts                        ✅
