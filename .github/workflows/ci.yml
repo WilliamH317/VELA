@@ -42,7 +42,7 @@ jobs:
       - run: npx convex codegen
         env:
           CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
-      - run: npx next lint
+      - run: npm run lint
 
   unit-tests:
     name: Unit & Integration Tests
