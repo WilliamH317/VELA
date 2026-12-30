@@ -133,26 +133,6 @@ export default function LandingPage() {
       </section>
 
       {/* ================================================================
-          3. DEMO VIDEO
-          ================================================================ */}
-      <section id="demo" className="bg-gray-50 py-16 md:py-20">
-        <div className="max-w-4xl mx-auto px-6">
-          <h2 className="text-center text-2xl md:text-3xl font-bold text-[#1B3D5C] mb-10">
-            See VELA in Action
-          </h2>
-          <div className="relative aspect-video w-full rounded-xl overflow-hidden shadow-2xl border border-[#1B3D5C]/20">
-            <iframe
-              src="https://www.loom.com/embed/LOOM_SHARE_ID?hide_owner=true&hide_share=true"
-              title="VELA knowledge management platform demo"
-              className="absolute inset-0 w-full h-full"
-              loading="lazy"
-              allowFullScreen
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* ================================================================
           4. LAMINAR — The Differentiator
           ================================================================ */}
       <section id="laminar" className="bg-[#1B3D5C] py-20 md:py-28">
