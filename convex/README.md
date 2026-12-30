@@ -89,7 +89,7 @@ The core content table. Every uploaded file becomes a document.
 | `userId` | `string` | Owner (from `identity.subject`) |
 | `type` | `"pdf" \| "text" \| "markdown"` | Source format |
 | `fileId` | `Id<"_storage">?` | Convex file storage reference (for PDFs) |
-| `metadata` | `object` | `{ source, uploadedAt, size }` |
+| `source` | `object` | `{ platform, url?, importedAt?, importedBy? }` — where the document came from |
 | `tags` | `string[]` | User-applied tags |
 | `isPublic` | `boolean` | Visibility flag |
 | `status` | `"processing" \| "ready" \| "error"` | Upload pipeline state |

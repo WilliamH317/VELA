@@ -88,7 +88,7 @@ export default function DocumentPage({
               Document not found
             </p>
             <p className="text-sm text-muted-foreground mt-2">
-              This document may have been removed or you don't have access
+              This document may have been removed or you don&apos;t have access
             </p>
           </div>
           <Link 

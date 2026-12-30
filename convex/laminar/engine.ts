@@ -794,11 +794,13 @@ export const internalRun = internalAction({
         silhouetteScore,
         clusters: clusterSummaries,
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Update run to "failed" and re-throw
       await ctx.runMutation(internal.laminar.engine.failRun, {
         runId,
-        error: error?.message || "Unknown error during clustering",
+        error:
+          (error instanceof Error ? error.message : "") ||
+          "Unknown error during clustering",
       });
       throw error;
     }

@@ -157,15 +157,19 @@ export default function HelpPage() {
   const [activeTab, setActiveTab] = useState<string>("getting-started");
   const [activeGuide, setActiveGuide] = useState<string | null>("PORT");
 
-  const sectionRefs = {
-    "getting-started": useRef<HTMLDivElement>(null),
-    "feature-guides": useRef<HTMLDivElement>(null),
-    "how-laminar-works": useRef<HTMLDivElement>(null),
-    faq: useRef<HTMLDivElement>(null),
-  };
+  const gettingStartedRef = useRef<HTMLDivElement>(null);
+  const featureGuidesRef = useRef<HTMLDivElement>(null);
+  const howLaminarWorksRef = useRef<HTMLDivElement>(null);
+  const faqRef = useRef<HTMLDivElement>(null);
 
   const scrollToSection = (id: string) => {
     setActiveTab(id);
+    const sectionRefs = {
+      "getting-started": gettingStartedRef,
+      "feature-guides": featureGuidesRef,
+      "how-laminar-works": howLaminarWorksRef,
+      faq: faqRef,
+    };
     const ref = sectionRefs[id as keyof typeof sectionRefs];
     ref?.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
@@ -205,7 +209,7 @@ export default function HelpPage() {
         {/* ============================================================
             SECTION 1 — YOUR MAIDEN VOYAGE
             ============================================================ */}
-        <section ref={sectionRefs["getting-started"]} id="getting-started">
+        <section ref={gettingStartedRef} id="getting-started">
           <h2 className="text-2xl font-bold text-[#1B3D5C] mb-6">
             Your Maiden Voyage
           </h2>
@@ -236,7 +240,7 @@ export default function HelpPage() {
         {/* ============================================================
             SECTION 2 — FEATURE GUIDES
             ============================================================ */}
-        <section ref={sectionRefs["feature-guides"]} id="feature-guides">
+        <section ref={featureGuidesRef} id="feature-guides">
           <h2 className="text-2xl font-bold text-[#1B3D5C] mb-6">
             Feature Guides
           </h2>
@@ -279,7 +283,7 @@ export default function HelpPage() {
             SECTION 3 — HOW LAMINAR WORKS
             ============================================================ */}
         <section
-          ref={sectionRefs["how-laminar-works"]}
+          ref={howLaminarWorksRef}
           id="how-laminar-works"
         >
           <h2 className="text-2xl font-bold text-[#1B3D5C] mb-4">
@@ -310,7 +314,7 @@ export default function HelpPage() {
         {/* ============================================================
             SECTION 4 — FAQ
             ============================================================ */}
-        <section ref={sectionRefs["faq"]} id="faq">
+        <section ref={faqRef} id="faq">
           <h2 className="text-2xl font-bold text-[#1B3D5C] mb-6">
             Frequently Asked Questions
           </h2>

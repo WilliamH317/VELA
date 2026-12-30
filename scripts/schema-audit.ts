@@ -18,6 +18,8 @@ const PURE_FILES = [
   "confidence.ts",
   "pipeline.ts",
   "processors.ts",
+  "temporal.ts",
+  "cooccurrence.ts",
 ];
 
 function readFile(filePath: string): string {
@@ -64,40 +66,17 @@ const checks: Check[] = [
     name: "4. Table name is 'knowledgeEdges' (not bare 'edges')",
     test: () => schema.includes("knowledgeEdges"),
   },
-  {
-    name: "5. tfidf.ts has zero Convex imports",
+  // One import check per pure LAMINAR file (CLAUDE.md Rule 1).
+  ...PURE_FILES.map((file): Check => ({
+    name: `${file} has zero Convex imports`,
     test: () => {
-      const content = laminarFiles.get("tfidf.ts");
+      const content = laminarFiles.get(file);
       if (!content) return false;
       return !content.match(/from ["']convex\//) && !content.match(/from ["']\.\.?\/_generated\//);
     },
-  },
+  })),
   {
-    name: "6. kmeans.ts has zero Convex imports",
-    test: () => {
-      const content = laminarFiles.get("kmeans.ts");
-      if (!content) return false;
-      return !content.match(/from ["']convex\//) && !content.match(/from ["']\.\.?\/_generated\//);
-    },
-  },
-  {
-    name: "7. confidence.ts has zero Convex imports",
-    test: () => {
-      const content = laminarFiles.get("confidence.ts");
-      if (!content) return false;
-      return !content.match(/from ["']convex\//) && !content.match(/from ["']\.\.?\/_generated\//);
-    },
-  },
-  {
-    name: "8. pipeline.ts has zero Convex imports",
-    test: () => {
-      const content = laminarFiles.get("pipeline.ts");
-      if (!content) return false;
-      return !content.match(/from ["']convex\//) && !content.match(/from ["']\.\.?\/_generated\//);
-    },
-  },
-  {
-    name: '9. No laminar/*.ts file contains ctx.db.query("documents")',
+    name: 'No laminar/*.ts file contains ctx.db.query("documents")',
     test: () => {
       for (const [filename, content] of laminarFiles) {
         // Skip comments — check for actual code usage

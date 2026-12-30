@@ -84,7 +84,7 @@ export default function NewDocumentPage() {
                 ✅ Ready to navigate
               </h3>
               <p className="text-sm text-muted-foreground">
-                Your document appears in the library with a "Ready" badge - search it instantly!
+                Your document appears in the library with a &quot;Ready&quot; badge - search it instantly!
               </p>
             </div>
           </div>
@@ -100,7 +100,7 @@ export default function NewDocumentPage() {
               </p>
               <p className="text-xs text-muted-foreground">
                 Watch your document status change automatically - no refresh needed! 
-                The processing badge will update to "Ready" when extraction completes.
+                The processing badge will update to &quot;Ready&quot; when extraction completes.
               </p>
             </div>
           </div>

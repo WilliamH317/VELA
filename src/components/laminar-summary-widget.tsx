@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import LoadingWave from "@/components/loading-wave";
@@ -8,6 +9,8 @@ import Link from "next/link";
 export default function LaminarSummaryWidget() {
   const clusteringStatus = useQuery(api.laminar.queries.getClusteringStatus);
   const clusterData = useQuery(api.laminar.queries.listClusters);
+  // Read the clock once when the widget mounts, not during every render.
+  const [now] = useState(() => Date.now());
 
   // Loading state
   if (clusteringStatus === undefined || clusterData === undefined) {
@@ -51,7 +54,7 @@ export default function LaminarSummaryWidget() {
 
   // Stability badge
   const daysSince = Math.floor(
-    (Date.now() - clusteringStatus.startedAt) / 86400000
+    (now - clusteringStatus.startedAt) / 86400000
   );
   const stabilityBadge =
     daysSince === 0

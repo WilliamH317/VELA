@@ -88,10 +88,9 @@ describe("documents.getById", () => {
   it("returns document owned by the user", async () => {
     const t = convexTest(schema, modules);
 
-    let docId: any;
-    await t.run(async (ctx) => {
-      docId = await ctx.db.insert("documents", makeDoc());
-    });
+    const docId = await t.run(async (ctx) =>
+      ctx.db.insert("documents", makeDoc()),
+    );
 
     const asUser = t.withIdentity({ subject: "user_test123" });
     const doc = await asUser.query(api.documents.getById, { id: docId });
@@ -102,10 +101,9 @@ describe("documents.getById", () => {
   it("returns null for document owned by another user", async () => {
     const t = convexTest(schema, modules);
 
-    let docId: any;
-    await t.run(async (ctx) => {
-      docId = await ctx.db.insert("documents", makeDoc({ userId: "other_user" }));
-    });
+    const docId = await t.run(async (ctx) =>
+      ctx.db.insert("documents", makeDoc({ userId: "other_user" })),
+    );
 
     const asUser = t.withIdentity({ subject: "user_test123" });
     const doc = await asUser.query(api.documents.getById, { id: docId });
@@ -115,10 +113,9 @@ describe("documents.getById", () => {
   it("returns null for unauthenticated requests", async () => {
     const t = convexTest(schema, modules);
 
-    let docId: any;
-    await t.run(async (ctx) => {
-      docId = await ctx.db.insert("documents", makeDoc());
-    });
+    const docId = await t.run(async (ctx) =>
+      ctx.db.insert("documents", makeDoc()),
+    );
 
     const doc = await t.query(api.documents.getById, { id: docId });
     expect(doc).toBeNull();

@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "convex/_generated/api";
+import type { Doc } from "convex/_generated/dataModel";
 import { useSessionId } from "@/lib/use-session-id";
 import { Compass, FileText, Calendar } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -173,7 +174,7 @@ function NoResults({ query }: { query: string }) {
           Still waters on this voyage
         </p>
         <p className="text-sm text-muted-foreground mt-2">
-          No documents found for "{query}"
+          No documents found for &quot;{query}&quot;
         </p>
         <p className="text-xs text-muted-foreground mt-1">
           Try different search terms or upload more documents
@@ -206,7 +207,7 @@ function SearchResults({
   documents, 
   query 
 }: { 
-  documents: any[]; 
+  documents: Doc<"documents">[]; 
   query: string;
 }) {
   return (
@@ -240,7 +241,7 @@ function SearchResultCard({
   document, 
   query 
 }: { 
-  document: any;
+  document: Doc<"documents">;
   query: string;
 }) {
   // Extract snippet with context around match
@@ -293,16 +294,9 @@ function SearchResultCard({
               </div>
             )}
             
-            {/* Safe metadata access with optional chaining */}
-            {document.metadata?.uploadedAt && (
-              <div className="flex items-center gap-1 text-xs text-muted-foreground ml-auto">
-                <Calendar className="h-3 w-3" />
-                {formatDate(document.metadata.uploadedAt)}
-              </div>
-            )}
-            
-            {/* Fallback if no metadata */}
-            {!document.metadata?.uploadedAt && document._creationTime && (
+            {/* documents has no metadata.uploadedAt field (see convex/schema.ts),
+                so the upload date shown is the document's creation time. */}
+            {document._creationTime && (
               <div className="flex items-center gap-1 text-xs text-muted-foreground ml-auto">
                 <Calendar className="h-3 w-3" />
                 {formatDate(document._creationTime)}

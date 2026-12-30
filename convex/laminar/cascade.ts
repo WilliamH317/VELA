@@ -499,7 +499,7 @@ export const internalRunCascade = internalAction({
       }));
 
       const sourceId = String(args.sourceDocId);
-      let allImpacts: ImpactResult[] = [];
+      const allImpacts: ImpactResult[] = [];
 
       // Forward cascade: "if this document changes, what is affected?"
       if (cascadeDirection === "forward" || cascadeDirection === "both") {
