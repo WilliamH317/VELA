@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     title: "VELA — Navigate Your Knowledge",
     description:
       "Your team's knowledge, instantly searchable. Powered by chaos theory. No folders needed.",
-    url: "https://vela-eight.vercel.app",
+    url: "/",
     siteName: "VELA",
     images: [
       {
