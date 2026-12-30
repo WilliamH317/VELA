@@ -1,35 +1,30 @@
 // src/middleware.ts
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 
-// Define routes that require authentication
-const isProtectedRoute = createRouteMatcher([
-  '/dashboard(.*)',
-  '/documents(.*)',
-  '/search(.*)',
-  '/settings(.*)',
+// Every route requires sign-in unless it is listed here.
+const isPublicRoute = createRouteMatcher([
+  "/",
+  "/sign-in(.*)",
+  "/sign-up(.*)",
+  "/demo(.*)", // reserved for the public demo (Phase 1 step 5)
+  "/monitoring(.*)", // Sentry tunnelRoute (next.config.ts); browsers post error reports here
 ]);
 
 export default clerkMiddleware(async (auth, req) => {
-  if (isProtectedRoute(req)) {
+  if (!isPublicRoute(req)) {
+    // Signed out: page requests redirect to sign-in; other requests
+    // (e.g. API routes) get a 404 from Clerk.
     await auth.protect();
   }
 });
 
 export const config = {
-  // Only run middleware on routes that actually need auth — skip marketing homepage entirely
+  // Run on every route. Matcher from Clerk's clerkMiddleware reference:
+  // https://clerk.com/docs/reference/nextjs/clerk-middleware
   matcher: [
-    '/dashboard/:path*',
-    '/documents/:path*',
-    '/search/:path*',
-    '/settings/:path*',
-    '/sign-in/:path*',
-    '/sign-up/:path*',
-    '/archipelagos/:path*',
-    '/connections/:path*',
-    '/lighthouse/:path*',
-    '/upload/:path*',
-    '/cascade/:path*',
-    '/wisdom/:path*',
-    '/(api|trpc)(.*)',
+    // Skip Next.js internals and all static files, unless found in search params
+    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
+    // Always run for API routes
+    "/(api|trpc)(.*)",
   ],
 };
