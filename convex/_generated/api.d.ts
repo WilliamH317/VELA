@@ -29,6 +29,7 @@ import type * as laminar_temporalRunner from "../laminar/temporalRunner.js";
 import type * as laminar_tfidf from "../laminar/tfidf.js";
 import type * as lib_cacheKey from "../lib/cacheKey.js";
 import type * as lib_log from "../lib/log.js";
+import type * as lib_models from "../lib/models.js";
 import type * as lib_rateLimitCore from "../lib/rateLimitCore.js";
 import type * as lib_retry from "../lib/retry.js";
 import type * as lib_tierGuard from "../lib/tierGuard.js";
@@ -67,6 +68,7 @@ declare const fullApi: ApiFromModules<{
   "laminar/tfidf": typeof laminar_tfidf;
   "lib/cacheKey": typeof lib_cacheKey;
   "lib/log": typeof lib_log;
+  "lib/models": typeof lib_models;
   "lib/rateLimitCore": typeof lib_rateLimitCore;
   "lib/retry": typeof lib_retry;
   "lib/tierGuard": typeof lib_tierGuard;

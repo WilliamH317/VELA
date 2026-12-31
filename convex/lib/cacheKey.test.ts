@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { djb2, computeCacheKey } from "./cacheKey";
+import { CLAUDE_MODEL } from "./models";
 
 describe("djb2", () => {
   it("is deterministic", () => {
@@ -28,7 +29,7 @@ describe("computeCacheKey", () => {
       { id: "doc1", contentHash: "abc123" },
       { id: "doc2", contentHash: "def456" },
     ],
-    model: "claude-sonnet-4-20250514",
+    model: CLAUDE_MODEL,
     maxTokens: 2048,
   };
 

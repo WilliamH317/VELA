@@ -268,7 +268,7 @@ const docs = await ctx.db.query("documents").collect();
 - **Manual Selection:** User picks specific documents to include as context
 
 **Claude API integration:**
-- Model: `claude-sonnet-4-20250514`
+- Model: `claude-sonnet-5-6`
 - Max tokens: 2048
 - Retry logic with exponential backoff (3 retries)
 - Headers: `x-api-key`, `anthropic-version: 2023-06-01`
@@ -465,7 +465,7 @@ export const generateAnswer = action({
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
-        model: "claude-sonnet-4-20250514",
+        model: "claude-sonnet-5-6",
         max_tokens: 2048,
         messages: [{ role: "user", content: `...` }],
       }),

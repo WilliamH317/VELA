@@ -84,7 +84,7 @@ The cache key is a djb2 hash of `(normalized query + sorted doc content hashes +
 | Backend | Convex (real-time, TypeScript-native) |
 | Auth | Clerk (Google, GitHub, email) |
 | Billing | Stripe (3 tiers: Free / Individual $15/mo / Team $25/user) |
-| AI | Anthropic Claude API (`claude-sonnet-4-20250514`), streaming |
+| AI | Anthropic Claude API (`claude-sonnet-5-6`), streaming |
 | Monitoring | Sentry (`@sentry/nextjs`), env-gated |
 | Testing | Vitest, convex-test, Playwright |
 | Deployment | Vercel + Convex Cloud |

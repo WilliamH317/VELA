@@ -27,6 +27,7 @@ import { v } from "convex/values";
 import { Id, Doc } from "../_generated/dataModel";
 import { buildVocabulary, computeTFIDF, cosineSimilarity } from "./tfidf";
 import Anthropic from "@anthropic-ai/sdk";
+import { CLAUDE_MODEL } from "../lib/models";
 
 // ============================================================================
 // TYPES
@@ -628,8 +629,10 @@ export const buildKnowledgeGraph = action({
 
         try {
           const response = await anthropicClient.messages.create({
-            model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-20250514",
-            max_tokens: 256,
+            model: process.env.ANTHROPIC_MODEL || CLAUDE_MODEL,
+            // 256 for the JSON array + ~1,024 for thinking, which is always
+            // on and counts toward max_tokens (Sonnet 5.6 migration guide).
+            max_tokens: 1280,
             messages: [
               {
                 role: "user",

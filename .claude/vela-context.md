@@ -406,7 +406,7 @@ Both LIGHTHOUSE modes in `convex/ai.ts` (`askQuestion` + `generateAnswer`):
 - Max 20 documents per query (`MAX_DOCUMENTS`)
 - Max 8000 chars per document in context (`MAX_CHARS_PER_DOC`)
 - Max 1000 char queries (`MAX_QUERY_LENGTH`)
-- Model: `claude-sonnet-4-20250514`
+- Model: `claude-sonnet-5-6` (`CLAUDE_MODEL` in `convex/lib/models.ts`)
 - Retry: exponential backoff, 3 retries
 
 Claude API also used in `graph.ts` for embedding similarity (Signal 5):

@@ -16,6 +16,7 @@ import { api, internal } from "./_generated/api";
 import { Doc, Id } from "./_generated/dataModel";
 import Anthropic from "@anthropic-ai/sdk";
 import { computeCacheKey } from "./lib/cacheKey";
+import { CLAUDE_MODEL } from "./lib/models";
 
 // ============================================================================
 // CONFIGURATION
@@ -25,7 +26,7 @@ const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY!,
 });
 
-const DEFAULT_MODEL = "claude-sonnet-4-20250514";
+const DEFAULT_MODEL = CLAUDE_MODEL;
 const DEFAULT_MAX_TOKENS = 2048;
 const MAX_DOCUMENTS = 20;
 const MAX_CHARS_PER_DOC = 8000;
