@@ -1,5 +1,11 @@
 # VELA
 
+**Live:** https://vela-kappa-two.vercel.app
+
+Payments run in Stripe test mode.
+
+The free tier needs a sign-up; there's no no-signup demo yet.
+
 **Knowledge Intelligence Platform** — upload documents, ask questions, and let a pure-TypeScript analytical pipeline find the patterns you'd miss by eye.
 
 VELA sits at the intersection of retrieval-augmented generation and unsupervised knowledge organization. Under the hood, a five-stage pipeline called **LAMINAR** clusters documents, detects temporal access patterns, builds a co-occurrence knowledge graph, predicts cascading relationships, and surfaces multi-scale fractal structure — all in pure TypeScript, with zero external ML dependencies, running on Convex's edge runtime.
