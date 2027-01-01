@@ -43,7 +43,7 @@ flowchart LR
         direction TB
         API[Public mutations/queries] --> Cache[AI Response Cache<br/>djb2 content hash, 24h TTL]
         Cache --> Rate[Sliding-Window Rate Limiter<br/>10/min + 60/hr]
-        Rate --> Claude[Claude API<br/>claude-sonnet-4, streaming]
+        Rate --> Claude[Claude API<br/>claude-sonnet-5-6, streaming]
         API --> LAMINAR[LAMINAR Pipeline<br/>5 stages, pure TS]
         LAMINAR --> DL[Retry + DLQ<br/>exp. backoff, 3 attempts]
     end
@@ -194,7 +194,7 @@ vela/
 
 ## Testing
 
-**216 tests across 14 files.** Unit tests run in ~275ms; Playwright E2E specs are scaffolded separately and require Clerk test credentials to execute.
+**255 tests across 17 files** (Vitest). Playwright E2E specs are separate and run locally only, not in CI. They include a route-protection suite (`tests/e2e/route-protection.spec.ts`) that checks, signed out, that every dashboard route redirects to sign-in, that public routes load, and that the checkout API refuses the request.
 
 Coverage lives where it earns its keep — the pure-TS LAMINAR stages and the pure-TS ops-layer utilities (rate limiter, cache key, retry). The strategy:
 
@@ -218,7 +218,7 @@ Three GitHub Actions workflows are defined in `.github/workflows/`:
 - **`laminar-boundary.yml`** — enforces SC2 boundary: pure-TS LAMINAR files must have zero `convex/_generated` imports. Also validates the bounded-context rule (5 Convex-side orchestration files) and Rule 3b auth presence.
 - **`brand-compliance.yml`** — forbids generic Tailwind blue/cyan classes, spinners (VELA uses custom wave animations), prohibited copy ("workflow," "optimize," "efficiency," "Get started"), and generic loading text.
 
-Under credential scope, these workflows are configured and ready to gate merges once production GitHub Secrets (`CONVEX_DEPLOY_KEY`, `NEXT_PUBLIC_CONVEX_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, E2E Clerk credentials) are provisioned and branch protection on `main` is enabled. The workflow definitions themselves are the artifact; enforcement wiring is deliberately out of scope — see Current state below.
+CI uses only two GitHub Secrets, `NEXT_PUBLIC_CONVEX_URL` and `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, plus a `https://ci.invalid` placeholder for `NEXT_PUBLIC_APP_URL` (CI builds aren't deployed). CI never deploys, so `CONVEX_DEPLOY_KEY` lives in Vercel only. Branch protection on `main` is not enabled, so the workflows don't gate merges. The workflow definitions themselves are the artifact; enforcement wiring is deliberately out of scope — see Current state below.
 
 ---
 
@@ -281,13 +281,15 @@ Under credential scope, the deployed instance runs the application with developm
 
 ## Current state
 
-VELA is a solo-built portfolio project, not a live commercial product. The application code and architecture are complete and deployed as a pre-seeded demo; the remaining work to turn it into a production SaaS is operational wiring rather than engineering.
+VELA is a solo-built portfolio project, not a live commercial product.
 
-What that means concretely:
+What's true today:
 
-- **Stripe, Clerk, and Sentry are implemented in code** but wired for test/development environments. Stripe runs in test mode, Clerk uses test keys (`pk_test_` / `sk_test_`), and no Sentry project is provisioned (the SDK is installed and env-gated — absent `SENTRY_DSN`, it no-ops cleanly).
-- **CI workflows are defined but not gating merges.** GitHub Secrets aren't set and branch protection on `main` is off. The workflow files themselves are the artifact; enabling enforcement is a configuration step.
-- **The live deployment is a pre-seeded demo account** rather than a multi-tenant production system.
+- **Deployed** to Vercel (https://vela-kappa-two.vercel.app) and Convex production.
+- **Free tier via sign-up.** There's no public demo route yet, so trying the app means creating an account.
+- **Stripe runs in test mode.** No real payments are taken.
+- **Clerk and Sentry** are implemented in code and wired for development: Clerk uses test keys (`pk_test_` / `sk_test_`), and no Sentry project is provisioned (the SDK is env-gated — absent `SENTRY_DSN`, it no-ops cleanly).
+- **CI workflows run but don't gate merges.** Branch protection on `main` is off.
 
 This scope was deliberate. The architecture, the math, the bounded contexts, and the operational-feature implementations are demonstrable here; the remaining work (live Stripe products, production Clerk instance, Sentry DSN wiring, CI enforcement) is separate from the engineering credential this project represents.
 
