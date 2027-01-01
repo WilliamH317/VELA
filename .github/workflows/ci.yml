@@ -70,6 +70,9 @@ jobs:
         env:
           NEXT_PUBLIC_CONVEX_URL: ${{ secrets.NEXT_PUBLIC_CONVEX_URL }}
           NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
+          # Required by the root layout's metadataBase check. CI builds aren't
+          # deployed, so a placeholder is enough.
+          NEXT_PUBLIC_APP_URL: https://ci.invalid
       - name: Analyze bundle
         run: |
           echo "## Bundle Size Report" >> $GITHUB_STEP_SUMMARY
